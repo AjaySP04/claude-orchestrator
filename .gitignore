@@ -1,0 +1,5 @@
+dist/
+runs/
+.DS_Store
+.private-names
+*.tmp

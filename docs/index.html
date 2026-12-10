@@ -1,0 +1,727 @@
+<title>Claude Orchestrator Handbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: wiki — sticky page index on the left, one page at a time on the right, routed by #hash */
+:root {
+  --paper: #f5f6f2;
+  --panel: #ffffff;
+  --ink: #1b2230;
+  --muted: #5b6472;
+  --line: #dde1da;
+  --accent: #0e6a86;
+  --accent-soft: #e2f0f4;
+  --ok: #2f7a3b;
+  --ok-soft: #e4f2e5;
+  --bad: #a8361f;
+  --bad-soft: #f8e5e0;
+  --warn: #8a6100;
+  --warn-soft: #f7eed6;
+  --code-bg: #eef0ea;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #13171d; --panel: #1a1f27; --ink: #e5e8ec; --muted: #9aa3ae; --line: #2c333d;
+  --accent: #5cc0dc; --accent-soft: #15303a; --ok: #7ccf88; --ok-soft: #17301c; --bad: #f08a72; --bad-soft: #3a1d17;
+  --warn: #e6bd5c; --warn-soft: #34290f; --code-bg: #20262f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #13171d; --panel: #1a1f27; --ink: #e5e8ec; --muted: #9aa3ae; --line: #2c333d;
+  --accent: #5cc0dc; --accent-soft: #15303a; --ok: #7ccf88; --ok-soft: #17301c; --bad: #f08a72; --bad-soft: #3a1d17;
+  --warn: #e6bd5c; --warn-soft: #34290f; --code-bg: #20262f; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.6 var(--font-body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 0 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-block: 28px 18px; border-bottom: 1px solid var(--line); }
+header.top h1 { font: 700 1.9rem/1.1 var(--font-display); margin: 0; letter-spacing: -0.01em; }
+header.top .tag { font: 500 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--warn); background: var(--warn-soft); padding: 2px 8px; border-radius: 4px; }
+header.top p { margin: 0; color: var(--muted); flex-basis: 100%; }
+
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; margin-top: 24px; }
+nav.index { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); align-self: start; display: flex; flex-direction: column; gap: 14px; }
+nav.index input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; }
+nav.index input:focus-visible, button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+nav.index .group { font: 600 0.7rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 6px 0 2px; }
+nav.index ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+nav.index a { display: block; padding: 5px 10px; border-radius: 5px; color: var(--ink); text-decoration: none; font-size: 0.93rem; }
+nav.index a:hover { background: var(--code-bg); }
+nav.index a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+nav.index .nomatch { color: var(--muted); font-size: 0.85rem; padding: 4px 10px; }
+.mobile-nav { display: none; }
+
+main { min-width: 0; }
+main section { max-width: 760px; }
+main h2 { font: 700 1.6rem/1.2 var(--font-display); margin: 0 0 6px; text-wrap: balance; }
+main h3 { font: 600 1.05rem/1.3 var(--font-body); margin: 28px 0 8px; }
+main p, main li { max-width: 68ch; }
+.lede { color: var(--muted); font-size: 1.02rem; margin-top: 0; }
+a { color: var(--accent); }
+code { font: 0.86em var(--font-mono); background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { position: relative; font: 0.84rem/1.55 var(--font-mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 10px 0 16px; }
+pre code { background: none; padding: 0; font-size: inherit; }
+.copy { position: absolute; top: 8px; right: 8px; font: 500 0.72rem var(--font-mono); padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--muted); cursor: pointer; }
+.copy:hover { color: var(--accent); border-color: var(--accent); }
+.tbl { overflow-x: auto; margin: 10px 0 18px; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--code-bg); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 14px 0; }
+.note.warn { border-color: var(--warn); background: var(--warn-soft); }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.pager a { text-decoration: none; font-weight: 500; }
+
+/* roles strip */
+.chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 18px 0; }
+.chain .node { flex: 1 1 150px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+.chain .node b { display: block; font: 600 0.95rem var(--font-body); }
+.chain .node span { color: var(--muted); font-size: 0.86rem; }
+.chain .node.you { border-color: var(--accent); }
+.chain .arrow { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+
+/* flow stepper */
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 16px 0 0; }
+.flow button { font: 500 0.85rem var(--font-body); text-align: left; padding: 10px 10px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.flow button small { font: 500 0.68rem var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.flow button.gate small { color: var(--warn); }
+.flow button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.flow-detail { border: 1px solid var(--line); border-top: 3px solid var(--accent); background: var(--panel); border-radius: 0 0 8px 8px; padding: 14px 18px; margin-top: 8px; }
+.flow-detail h4 { margin: 0 0 4px; font: 600 1rem var(--font-body); }
+.flow-detail p { margin: 6px 0; }
+.who { display: inline-block; font: 500 0.72rem var(--font-mono); padding: 1px 7px; border-radius: 4px; background: var(--code-bg); color: var(--muted); }
+
+/* screen sketch */
+.screen { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 12px 0 18px; font: 0.78rem var(--font-mono); }
+.screen div { background: var(--panel); padding: 8px 10px; min-height: 48px; }
+.screen .tall { grid-row: span 4; }
+.screen b { display: block; color: var(--accent); font-weight: 500; }
+.screen span { color: var(--muted); }
+
+/* checklist */
+.check { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.check li { display: flex; gap: 10px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; max-width: none; }
+.check input { margin-top: 5px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.check li > div { min-width: 0; flex: 1; }
+.check li.done > div > b { text-decoration: line-through; color: var(--muted); }
+.check pre { margin: 6px 0 2px; }
+.progress { font: 500 0.8rem var(--font-mono); color: var(--muted); }
+
+/* tools */
+.tool { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin: 14px 0 20px; }
+.tool label { display: block; font: 500 0.78rem var(--font-mono); color: var(--muted); margin: 0 0 4px; }
+.tool input[type=text], .tool select { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: 0.88rem var(--font-mono); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 14px; }
+.btn { font: 500 0.85rem var(--font-body); padding: 7px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: var(--panel); cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.verdict { margin-top: 12px; padding: 10px 14px; border-radius: 6px; font-size: 0.92rem; }
+.verdict.blocked { background: var(--bad-soft); color: var(--bad); }
+.verdict.allowed { background: var(--ok-soft); color: var(--ok); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chips button { font: 0.76rem var(--font-mono); padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.chips button:hover { border-color: var(--accent); }
+.repo-card { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+.repo-card .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font: 600 0.85rem var(--font-body); }
+.repo-card .x { border: 0; background: none; color: var(--muted); cursor: pointer; font: 0.8rem var(--font-mono); }
+
+details { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 8px 0; }
+details summary { cursor: pointer; padding: 10px 14px; font-weight: 500; }
+details > div { padding: 0 14px 12px; }
+
+@media (max-width: 820px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.index { display: none; }
+  .mobile-nav { display: block; }
+  .mobile-nav select { width: 100%; padding: 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+  .screen { grid-template-columns: 1fr 1fr; }
+  .screen .tall { grid-row: auto; grid-column: span 2; }
+}
+@media (prefers-reduced-motion: no-preference) { .flow-detail { animation: rise .18s ease-out; } @keyframes rise { from { transform: translateY(3px); } to { transform: none; } } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Claude Orchestrator Handbook</h1>
+    <span class="tag">early · v0.2</span>
+    <p>Type <code>/orchestrate</code> with a ticket and watch an AI software team discover, plan, build, review and test it, each agent in its own visible terminal split, until there is one draft epic PR for you to test and merge. Open source, MIT.</p>
+  </header>
+
+  <div class="layout">
+    <nav class="index" aria-label="Pages">
+      <input id="search" type="search" placeholder="Search the handbook" aria-label="Search the handbook">
+      <div id="navlist"></div>
+    </nav>
+
+    <main>
+      <div class="mobile-nav"><label for="mnav" class="progress">Page</label><select id="mnav"></select></div>
+
+      <!-- OVERVIEW -->
+      <section data-page="overview" data-group="Start here" data-title="What it is">
+        <h2>What it is</h2>
+        <p class="lede">A code factory you run from Claude Code. You hand it a feature or a bug; a team of agents works it through discovery, spec, build, review and QA in isolated copies of your repos, and hands you one pull request to test and merge.</p>
+        <div class="chain" aria-label="Who talks to whom">
+          <div class="node you"><b>You</b><span>Answer the questions, sign off the plan, test, merge.</span></div>
+          <div class="arrow">↔</div>
+          <div class="node"><b>Orchestrator</b><span>Your Claude session. Asks you, decides, unblocks, verifies. The only one who talks to you.</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><b>Team lead</b><span>One per changed service, in parallel. Writes every document, plans waves, does the behaviour review.</span></div>
+          <div class="arrow">→</div>
+          <div class="node"><b>Team</b><span>Developers (parallel), QA, standards reviewer. Spawned per wave, closed when done.</span></div>
+        </div>
+        <h3>Why it exists</h3>
+        <ul>
+          <li><b>You see everything.</b> Every agent is a split in one <a href="https://cmux.com" target="_blank" rel="noopener">cmux</a> workspace. Watch any of them, click in, type to them.</li>
+          <li><b>Nothing is built before you sign off.</b> Discovery and your answers turn into a spec, tickets and a plan first.</li>
+          <li><b>Done means checked.</b> The factory re-runs each repo's own gates and reads verdicts from files; the orchestrator re-checks before it hands you anything.</li>
+          <li><b>Your work is safe.</b> Agents work in git worktrees. A guard hook blocks risky commands it recognises (force pushes, resets, stashes, <code>sudo</code>, writes into your repos, merges into your base branch, migrations on your shared database). It reads command text, so it is a safety net against mistakes, not a sandbox: see <a href="#guard">Safety guard</a>.</li>
+          <li><b>Tokens are spent where they pay.</b> Strong models for judgment, smaller ones for building and checks, a budget per lead, and parallel work only where it saves more than it costs.</li>
+          <li><b>Loops end.</b> The same failure twice, or a fourth round, goes up the chain instead of spinning.</li>
+        </ul>
+        <h3>What is enforced and what is asked</h3>
+        <p>Code enforces the guard, the gates (lint and tests must pass on the exact commit) and <code>factory check</code> (verdict files, pushed branch, draft PR). Everything else, such as asking before building, the team size or the token budget, is instructions the agents are given. They usually follow them; nothing forces them to. Token use is estimated from each pane's context bar.</p>
+        <h3>When you are needed</h3>
+        <p>Three times by design: the questions after discovery, sign-off on the spec and plan, and testing the epic PR. In between you are notified only for product behaviour nobody settled, money / data-model / breaking-API decisions, a loop that keeps failing, or something the guard blocks that the team truly needs.</p>
+      </section>
+
+      <!-- FLOW -->
+      <section data-page="flow" data-group="Start here" data-title="How a run flows" hidden>
+        <h2>How a run flows</h2>
+        <p class="lede">Click a stage to see who does it, what it produces and what has to be true before the next one starts. Amber stages need you.</p>
+        <div class="flow" id="flow" role="group" aria-label="Run stages"></div>
+        <div class="flow-detail" id="flowDetail" aria-live="polite"></div>
+        <h3>What you see on screen</h3>
+        <div class="screen" aria-label="Sketch of the cmux workspace during a two-service run">
+          <div class="tall"><b>orchestrator</b><span>you talk here</span></div>
+          <div class="tall"><b>api lead</b><span>plan-api.md, wave 1</span></div>
+          <div><b>api-dev-1</b><span>building</span></div>
+          <div><b>api-dev-2</b><span>building</span></div>
+          <div><b>payments lead</b><span>plan-payments.md</span></div>
+          <div><b>payments-qa</b><span>testing</span></div>
+        </div>
+        <p>Teammates close the moment their step is done, so while a full test suite runs in the background only the leads remain. At hand-off the report opens in a live markdown viewer next to the orchestrator.</p>
+      </section>
+
+      <!-- REQUIREMENTS -->
+      <section data-page="requirements" data-group="Set up" data-title="Requirements" hidden>
+        <h2>Requirements</h2>
+        <p class="lede">Built and used on macOS. Linux should work but is untested.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>Tool</th><th>Why</th><th>Check</th></tr></thead>
+          <tbody>
+            <tr><td>Claude Code 2.1+</td><td>Orchestrator and agents. Uses agent teams (experimental in Claude Code).</td><td><code>claude --version</code></td></tr>
+            <tr><td>cmux 0.65+</td><td>Splits, screen reading, notifications, markdown viewer, <code>cmux claude-teams</code></td><td><code>cmux ping</code></td></tr>
+            <tr><td>git 2.30+</td><td>Worktrees per run</td><td><code>git --version</code></td></tr>
+            <tr><td>GitHub CLI</td><td>Tickets, draft PRs, project boards</td><td><code>gh auth status</code></td></tr>
+            <tr><td>jq, perl, python3</td><td>Run state, guard matching, path checks</td><td><code>jq --version</code></td></tr>
+            <tr><td>Docker</td><td>A throwaway Postgres per run (optional, only for migrations / integration gates)</td><td><code>docker info</code></td></tr>
+          </tbody>
+        </table></div>
+        <div class="note">Your repos' own toolchains must already work on your machine (for example <code>uv</code> for Python, <code>go</code> and <code>golangci-lint</code> for Go). The factory runs their gates; it doesn't install them.</div>
+      </section>
+
+      <!-- INSTALL -->
+      <section data-page="install" data-group="Set up" data-title="Install" hidden>
+        <h2>Install</h2>
+        <p class="lede">About ten minutes. Tick steps as you go; your progress is kept in this browser.</p>
+        <p class="progress" id="installProgress"></p>
+        <ul class="check" id="installList">
+          <li data-step="get"><input type="checkbox" id="st-get"><div><b>Install the plugin</b><p>In Claude Code. The first <code>/orchestrate</code> then sets up the <code>factory</code> command for you.</p>
+<pre><code>/plugin marketplace add AjaySP04/claude-orchestrator
+/plugin install claude-orchestrator@claude-orchestrator</code></pre></div></li>
+          <li data-step="install"><input type="checkbox" id="st-install"><div><b>Or install from a clone or release zip</b><p>Copies the kit to <code>~/.local/share/code-factory</code>, links <code>factory</code> into <code>~/.local/bin</code> and the <code>/orchestrate</code> skill into <code>~/.claude/skills</code>. Re-running it upgrades in place. Skip this if you used the plugin.</p>
+<pre><code>git clone https://github.com/AjaySP04/claude-orchestrator && cd claude-orchestrator
+./install.sh</code></pre></div></li>
+          <li data-step="path"><input type="checkbox" id="st-path"><div><b>Check <code>factory</code> is on your PATH</b><p>The installer prints the line to add if it isn't.</p>
+<pre><code>factory version</code></pre></div></li>
+          <li data-step="repos"><input type="checkbox" id="st-repos"><div><b>Register your repos</b><p>Finds every git repo under the folder, registers it, and writes a starter <code>.team.conf</code> per repo by detecting its stack (Python with uv/poetry, Go, Node with npm/pnpm/yarn). It never overwrites an existing <code>.team.conf</code> and keeps it out of git. Add <code>--dry-run</code> to preview.</p>
+<pre><code>factory init --scan ~/code</code></pre></div></li>
+          <li data-step="teamconf"><input type="checkbox" id="st-teamconf"><div><b>Review each <code>.team.conf</code> and write your house rules</b><p>Set <code>DEPENDS_ON</code> for cross-repo work and check the detected commands. Put standing decisions (branch rules, money rules, frozen repos, where API test collections live) in <code>~/.config/code-factory/notes.md</code>. See <a href="#configure">Configure repos</a>.</p></div></li>
+          <li data-step="tests"><input type="checkbox" id="st-tests"><div><b>Run the doctor</b><p>Checks tools, GitHub sign-in, cmux, the skill, your config and every repo (git remote, base branch, gate commands).</p>
+<pre><code>factory doctor</code></pre></div></li>
+          <li data-step="first"><input type="checkbox" id="st-first"><div><b>Try a small ticket</b><p>Open cmux, start <code>claude</code> in one of your repos and type <code>/orchestrate &lt;ticket&gt;</code>. Pick something single-repo for the first run.</p></div></li>
+        </ul>
+        <div class="row"><button class="btn ghost" id="resetInstall" type="button">Clear ticks</button></div>
+      </section>
+
+      <!-- CONFIGURE -->
+      <section data-page="configure" data-group="Set up" data-title="Configure repos" hidden>
+        <h2>Configure repos</h2>
+        <p class="lede"><code>factory init</code> writes all of this for you; this page explains what it wrote. Your settings live in <code>~/.config/code-factory/</code>, and each repo has its own <code>.team.conf</code>. <code>factory config</code> shows what is in effect.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>File</th><th>Holds</th></tr></thead>
+          <tbody>
+            <tr><td><code>config</code></td><td><code>REPOS_ROOT</code> (optional folder the guard protects), <code>RUNS_DIR</code>, <code>GH_PROJECT</code> (owner/number new issues go on), <code>LEAD_MODEL</code>, <code>SHARED_DB_PORT</code>, <code>GUARD_EXTRA_BLOCK</code> (one extra regex of commands to block)</td></tr>
+            <tr><td><code>repos.conf</code></td><td>Your repos, one per line</td></tr>
+            <tr><td><code>notes.md</code></td><td>House rules: standing decisions the orchestrator and team lead follow on every run</td></tr>
+          </tbody>
+        </table></div>
+        <h3>repos.conf</h3>
+        <p>Whitespace-separated: alias, GitHub <code>owner/name</code>, local path. Every repo listed here is protected by the guard: agents can read it but never change it.</p>
+<pre><code>api       acme/orders-api      ~/code/orders-api
+payments  acme/payments-go     ~/code/payments-go
+web       acme/storefront      ~/code/storefront</code></pre>
+        <h3>.team.conf keys</h3>
+        <div class="tbl"><table>
+          <thead><tr><th>Key</th><th>Used for</th><th>Example</th></tr></thead>
+          <tbody>
+            <tr><td><code>BASE_BRANCH</code></td><td>Worktrees start from <code>origin/&lt;base&gt;</code>; PRs target it</td><td><code>development</code></td></tr>
+            <tr><td><code>LINT_CMD</code></td><td>Both gates</td><td><code>uv run black . --check</code></td></tr>
+            <tr><td><code>FOCUS_TEST_CMD</code></td><td>Quick gate in the loop. <code>$CHANGED_TESTS</code> holds the changed test files (Python) or <code>./pkg/...</code> dirs (Go)</td><td><code>uv run pytest -q $CHANGED_TESTS</code></td></tr>
+            <tr><td><code>TEST_CMD</code></td><td>Full gate, if no <code>DONE_CMD</code></td><td><code>uv run pytest</code></td></tr>
+            <tr><td><code>DONE_CMD</code></td><td>Full gate, replaces lint + tests</td><td><code>make ci</code></td></tr>
+            <tr><td><code>STANDARDS_DOCS</code></td><td>Files every agent reads before working in this repo</td><td><code>CLAUDE.md docs/style.md</code></td></tr>
+            <tr><td><code>REPO_NOTES</code></td><td>Free-text rules for this repo (language, precedence, must-run checks)</td><td><code>'Go service. Effective Go…'</code></td></tr>
+            <tr><td><code>DEPENDS_ON</code></td><td>Repos the orchestrator considers for cross-repo work</td><td><code>"payments web"</code></td></tr>
+          </tbody>
+        </table></div>
+        <h3>Generator</h3>
+        <p>Fill in your repos and copy the results.</p>
+        <div class="tool" id="gen">
+          <div id="repoCards"></div>
+          <div class="row"><button class="btn ghost" type="button" id="addRepo">Add a repo</button></div>
+          <h3 style="margin-top:18px">repos.conf</h3>
+          <pre><code id="outRepos"></code></pre>
+          <h3>.team.conf per repo</h3>
+          <div id="outTeam"></div>
+        </div>
+      </section>
+
+      <!-- RUN -->
+      <section data-page="run" data-group="Use it" data-title="Run a job" hidden>
+        <h2>Run a job</h2>
+        <p class="lede">Inside a cmux pane, start Claude Code on your strongest model and type one of these.</p>
+<pre><code>/orchestrate api#123                   # a GitHub issue by alias
+/orchestrate acme/orders-api#123       # or owner/repo#N, or a URL
+/orchestrate "Refund button shows the wrong total for split bills"
+/orchestrate                           # resume the unfinished run</code></pre>
+        <h3>Your part, start to finish</h3>
+        <ol>
+          <li><b>Wait for discovery.</b> One lead per changed service maps the change in parallel: how the code works today, estimate, blast radius, risks, size and open questions.</li>
+          <li><b>Answer the questions.</b> The orchestrator asks them one at a time, each with a recommendation, then confirms numbered acceptance criteria.</li>
+          <li><b>Sign off.</b> You get the spec and tickets, the parallel waves, the team, and the token estimate against the budget. Ask for changes until it's right. Nothing is built before this.</li>
+          <li><b>Watch if you like.</b> Leads and teammates are splits; you can type into any of them. A cmux notification means the orchestrator needs a decision; answer in its pane.</li>
+          <li><b>Test.</b> The report opens with the epic PR, every ticket PR, the orchestrator's own checks, decisions made without you, what wasn't verified, and manual test steps against a throwaway database.</li>
+          <li><b>Merge.</b> The orchestrator marks the epic PR ready; you merge it into your base branch. The run is cleaned up straight after.</li>
+        </ol>
+        <div class="note">Start with a small single-repo ticket. For work across services, each changed service gets its own lead and team; the contract between them is fixed before anyone builds, then they build in parallel.</div>
+      </section>
+
+      <!-- GUARD -->
+      <section data-page="guard" data-group="How it works" data-title="Safety guard" hidden>
+        <h2>Safety guard</h2>
+        <p class="lede">A Claude Code <code>PreToolUse</code> hook installed in every run folder. It runs before every shell command and file edit any agent makes, and blocks the patterns below.</p>
+        <div class="note"><b>A safety net, not a sandbox.</b> The guard reads the text of each command. It cannot see what a script does, so an agent that writes a blocked command into a script and runs <code>bash script.sh</code> gets past it. Keep Claude Code's permission prompts on, protect your main branch on GitHub, and review every pull request.</div>
+        <div class="tbl"><table>
+          <thead><tr><th>Blocked</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Any push except <code>git push -u origin factory/&lt;slug&gt;</code>; force, mirror, delete pushes</td><td>Only the run's own branches leave your machine</td></tr>
+            <tr><td><code>git reset</code>, <code>stash</code>, <code>rebase</code>, <code>clean</code>, <code>branch -D</code>, <code>worktree remove</code></td><td>Nothing gets discarded or rewritten</td></tr>
+            <tr><td><code>gh pr merge / ready / close</code> by the team, <code>gh pr create</code> without <code>--draft</code></td><td>Only the orchestrator merges, and only ticket PRs into the run's own epic branch; your base branch is yours</td></tr>
+            <tr><td><code>sudo</code>, <code>rm -r</code> outside the run folder</td><td>Limits damage outside the run</td></tr>
+            <tr><td>Edits, or write commands, under your repos root</td><td>Protects your checkouts and uncommitted work</td></tr>
+            <tr><td>Migrations against your shared DB port (<code>SHARED_DB_PORT</code>, default 5432); <code>docker compose</code>, stopping containers; anything matching your <code>GUARD_EXTRA_BLOCK</code></td><td>Your shared local database and stack stay as they are; runs use their own Postgres</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Try it</h3>
+        <p>Type a command an agent might run. This page re-implements the hook's rules for illustration; <code>hooks/guard.sh</code> is the real one.</p>
+        <div class="tool">
+          <label for="gcmd">Command</label>
+          <input type="text" id="gcmd" value="git push origin HEAD:development" autocomplete="off" spellcheck="false">
+          <div class="chips" id="gchips"></div>
+          <div class="verdict" id="gverdict" aria-live="polite"></div>
+          <p class="progress" style="margin:10px 0 0">Run folder in this demo: <code>~/.local/state/code-factory/runs/demo</code>, repos root: <code>~/code</code></p>
+        </div>
+      </section>
+
+      <!-- GATES -->
+      <section data-page="gates" data-group="How it works" data-title="Gates and loops" hidden>
+        <h2>Gates and loops</h2>
+        <p class="lede">The factory, not the agent, decides whether work passes. Every result is recorded with the commit it ran on.</p>
+        <h3>The loop for each ticket</h3>
+        <ol>
+          <li>Developer(s) build it; the lead runs the quick gate itself.</li>
+          <li>QA and the standards review run in parallel.</li>
+          <li>A fresh developer fixes every must-fix; quick gate again.</li>
+          <li>The lead's behaviour review: each acceptance criterion traced to a line, then a bug hunt.</li>
+          <li>A fresh developer fixes that; QA runs again. Repeat until APPROVE and PASS.</li>
+          <li>Draft ticket PR into the epic branch; the orchestrator merges it and checks every file landed.</li>
+        </ol>
+        <div class="tbl"><table>
+          <thead><tr><th>Gate</th><th>Runs</th><th>When</th></tr></thead>
+          <tbody>
+            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; quick</code></td><td><code>LINT_CMD</code> + <code>FOCUS_TEST_CMD</code> on changed tests</td><td>Every developer round</td></tr>
+            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; full</code></td><td><code>DONE_CMD</code>, or <code>LINT_CMD</code> + <code>TEST_CMD</code></td><td>Once on the integrated epic branch, in the background, and again by the orchestrator before hand-off</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Signals that stop a loop</h3>
+        <div class="tbl"><table>
+          <thead><tr><th>Output</th><th>Meaning</th><th>What happens</th></tr></thead>
+          <tbody>
+            <tr><td><code>FAIL sig=NO_FOCUSED_TESTS</code></td><td>Code changed but no test did</td><td>Back to the developer: every change needs a test. Also avoids running a long suite by accident.</td></tr>
+            <tr><td><code>FAIL SAME_FAILURE</code></td><td>Same failure signature as an earlier round</td><td>The lead stops the ticket and escalates instead of retrying</td></tr>
+            <tr><td>4th fix round</td><td>Three rounds didn't converge</td><td>Escalates to the orchestrator, then to you if it can't resolve it</td></tr>
+            <tr><td>Teammate past 1.5× its token estimate</td><td>It's grinding</td><td>Stopped and re-scoped</td></tr>
+          </tbody>
+        </table></div>
+        <h3>READY means all of this, per changed repo, on the epic branch</h3>
+        <ul>
+          <li>Full gate passed on the current <code>HEAD</code> (a newer commit makes it stale).</li>
+          <li>Line 1 of the lead's <code>behaviour-review.md</code> and of <code>standards-review.md</code> is <code>APPROVE</code>.</li>
+          <li>Line 1 of <code>qa.md</code> is <code>PASS</code>.</li>
+          <li>Every ticket in the plan merged into the epic branch; no uncommitted changes; branch pushed at <code>HEAD</code>; the one epic PR open as a draft.</li>
+        </ul>
+<pre><code>factory check &lt;run&gt; [alias]   # prints READY, or NOT READY with reasons per repo</code></pre>
+      </section>
+
+      <!-- MODELS -->
+      <section data-page="models" data-group="How it works" data-title="Models and tokens" hidden>
+        <h2>Models and tokens</h2>
+        <p class="lede">Strong models where judgment matters, smaller ones everywhere else. The orchestrator sets each lead's budget and corrects drift. Edit <code>prompts/model-policy.md</code> to change any of it.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>Role</th><th>Model</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td>Orchestrator</td><td>Fable</td><td>Questions, decisions, unblocking, verification</td></tr>
+            <tr><td>Team lead</td><td>Fable</td><td>Discovery, spec, tickets, plan and waves, behaviour review, final checks</td></tr>
+            <tr><td>Developer</td><td>Opus</td><td>Implementation and every fix round (a fresh one per round)</td></tr>
+            <tr><td>QA 1</td><td>Opus</td><td>Acceptance criteria end to end, against the run database</td></tr>
+            <tr><td>QA 2 (size L/XL)</td><td>Sonnet</td><td>Edge cases, error paths, regressions</td></tr>
+            <tr><td>Standards reviewer</td><td>Sonnet</td><td>How it's written, per the repo's own docs</td></tr>
+            <tr><td>Checks and chores</td><td>Haiku</td><td>Running gates, reading logs, formatting, summaries</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Team size, budget and waves</h3>
+        <div class="tbl"><table>
+          <thead><tr><th>Size</th><th>Shape</th><th>Team</th><th>Budget</th></tr></thead>
+          <tbody>
+            <tr><td>S</td><td>≤3 files, one repo, no risk flag</td><td>1 dev, 1 QA, standards review</td><td>0.5M tokens</td></tr>
+            <tr><td>M</td><td>One repo, ≤2 independent subtasks</td><td>1–2 devs, 1 QA, standards review</td><td>1M</td></tr>
+            <tr><td>L</td><td>Any risk flag, or 3+ subtasks</td><td>Up to 3 devs in parallel, 2 QA, standards review</td><td>2M</td></tr>
+            <tr><td>XL</td><td>Several tickets or services</td><td>One lane per ticket, each sized on its own</td><td>2M per ticket</td></tr>
+          </tbody>
+        </table></div>
+        <p>A risk flag (money, concurrency, idempotency, a migration, another service, a public contract) moves the job up one size. Budgets include every teammate; the lead's own work is extra.</p>
+        <ul>
+          <li><b>Waves.</b> The lead's plan groups tickets into waves that run at the same time because they share no files and don't block each other, each with its model and token estimate. You see them at sign-off.</li>
+          <li><b>Parallel only when it pays.</b> Each extra developer re-reads its context, so only independent subtasks of size M or bigger are split; small ones in the same files go to one developer.</li>
+          <li><b>Lean context.</b> A teammate gets its role file, its plan section quoted in full and the standards list; reviewers get the diff. Handoffs are at most 40 lines.</li>
+          <li><b>Watching spend.</b> Each pane's context bar is checked; a teammate past 1.5× its estimate is stopped and re-scoped, and an idle lead is cleared and resumed from its plan.</li>
+          <li><b>Accounting.</b> The report lists each teammate's model, estimate and actual context, and the run total against the budget.</li>
+        </ul>
+      </section>
+
+      <!-- CLI -->
+      <section data-page="cli" data-group="Reference" data-title="factory CLI" hidden>
+        <h2>factory CLI</h2>
+        <p class="lede">The deterministic half of the factory. The orchestrator and lead call it; you rarely need to.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>Command</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><code>factory start "&lt;task&gt;" --repos a,b [--slug s]</code></td><td>New run: worktrees on <code>factory/&lt;slug&gt;</code>, guard settings; prints the run id. Refuses a repo already in a live run.</td></tr>
+            <tr><td><code>factory add-repo &lt;run&gt; &lt;alias&gt;</code></td><td>Bring another repo into a live run</td></tr>
+            <tr><td><code>factory path &lt;run&gt; [alias]</code></td><td>Run folder, or a repo's worktree</td></tr>
+            <tr><td><code>factory status [&lt;run&gt;]</code></td><td>All runs, or one run's board</td></tr>
+            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; quick|full</code></td><td>Run gates; <code>PASS</code>, <code>FAIL sig=…</code> or <code>FAIL SAME_FAILURE</code></td></tr>
+            <tr><td><code>factory db up|down|url &lt;run&gt;</code></td><td>Throwaway Postgres on a free port 55432–55499</td></tr>
+            <tr><td><code>factory lead &lt;run&gt; [--model m] [--repo a] [--task t | --resume] [--dry-run]</code></td><td>Start a team lead in a split beside the current pane. <code>--repo</code> scopes it to one service; <code>--resume</code> continues a signed-off run from its brief and plan</td></tr>
+            <tr><td><code>factory panes &lt;run&gt;</code></td><td>Every pane: WORKING / IDLE / WAITING + last lines</td></tr>
+            <tr><td><code>factory close-pane &lt;run&gt; &lt;name&gt;</code></td><td>Close a finished teammate's pane, freeing room for the next spawn</td></tr>
+            <tr><td><code>factory sweep &lt;run&gt;</code></td><td>Close idle leftover panes</td></tr>
+            <tr><td><code>factory wait &lt;run&gt; [--timeout s]</code></td><td>Blocks until <code>QUESTION</code>, <code>REPORT</code>, <code>WAITING</code>, <code>STALL</code> or <code>TIMEOUT</code></td></tr>
+            <tr><td><code>factory check &lt;run&gt; [alias]</code></td><td><code>READY</code> or <code>NOT READY: reasons</code> (one service with <code>alias</code>)</td></tr>
+            <tr><td><code>factory ready &lt;run&gt;</code></td><td>Mark the epic PR ready (only when READY, after you approve)</td></tr>
+            <tr><td><code>factory clean &lt;run&gt; [--force]</code></td><td>Remove worktrees, DB and panes; refuses if commits aren't pushed</td></tr>
+            <tr><td><code>factory init [--scan DIR] [--dry-run]</code></td><td>Register repos, detect stacks, write starter <code>.team.conf</code> files, create the config folder</td></tr>
+            <tr><td><code>factory doctor</code></td><td>Check tools, sign-ins, install, config and every repo</td></tr>
+            <tr><td><code>factory config</code></td><td>Show the effective settings and registered repos</td></tr>
+            <tr><td><code>factory notes</code></td><td>Print your house rules</td></tr>
+            <tr><td><code>factory version</code></td><td>Installed version</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Environment overrides</h3>
+        <p>Each overrides the matching setting in <code>~/.config/code-factory/config</code>.</p>
+        <div class="tbl"><table>
+          <thead><tr><th>Variable</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td><code>FACTORY_CONFIG_DIR</code></td><td><code>~/.config/code-factory</code></td></tr>
+            <tr><td><code>FACTORY_REPOS_CONF</code></td><td><code>&lt;config dir&gt;/repos.conf</code></td></tr>
+            <tr><td><code>FACTORY_REPOS_ROOT</code></td><td>Unset (every registered repo is protected anyway)</td></tr>
+            <tr><td><code>FACTORY_RUNS_DIR</code></td><td><code>~/.local/state/code-factory/runs</code></td></tr>
+            <tr><td><code>FACTORY_GH_PROJECT</code></td><td>Unset</td></tr>
+            <tr><td><code>FACTORY_NO_PUSH</code></td><td>Unset. Set to <code>1</code> for dry runs: <code>check</code> skips push and PR checks</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- FILES -->
+      <section data-page="files" data-group="Reference" data-title="Files and folders" hidden>
+        <h2>Files and folders</h2>
+<pre><code>claude-orchestrator/              the repo (also the plugin, and ~/.local/share/code-factory once installed)
+├── .claude-plugin/          plugin + marketplace manifests
+├── skills/orchestrate/      the /orchestrate skill
+├── prompts/                 lead, developer, standards reviewer, behaviour checklist, qa, model-policy
+├── bin/factory              CLI entry point (linked as ~/.local/bin/factory)
+├── lib/                     state, repos, settings, gate, db, panes, check, setup
+├── hooks/guard.sh           the safety guard
+├── tests/                   one bash test file per area
+├── scripts/                 package.sh (release zip), bump-version.sh
+└── docs/index.html          this handbook
+
+~/.config/code-factory/           your settings: config, repos.conf, notes.md
+
+~/.local/state/code-factory/runs/&lt;run-id&gt;/   one folder per run
+    ├── state.json           the only source of truth for the run
+    ├── task.txt             the task as given
+    ├── brief.md             task, rules, decisions made, acceptance criteria (lead)
+    ├── discovery.md         estimate, blast radius, risks, size, open questions (lead)
+    ├── contract.md          cross-service contract (multi-service runs)
+    ├── plan[-alias].md      size, team, budget, waves, tickets, status lines (lead)
+    ├── &lt;alias&gt;/             a git worktree per repo on the epic branch factory/&lt;slug&gt;
+    ├── handoffs/&lt;alias&gt;/    implementation, standards-review, behaviour-review, qa
+    ├── gates/&lt;alias&gt;/       every gate log, numbered
+    ├── inbox/               lead → orchestrator: DISCOVERY, SPEC, TICKET READY, questions
+    ├── report[-alias].md    the hand-off report, with the orchestrator's verification
+    └── .claude/settings.local.json   guard hook + allow list for the team</code></pre>
+      </section>
+
+      <!-- TROUBLESHOOTING -->
+      <section data-page="troubleshooting" data-group="Reference" data-title="Troubleshooting" hidden>
+        <h2>Troubleshooting</h2>
+        <details><summary>"repo busy: X is in live run …"</summary><div><p>One writer per repo. Finish that run, or close it with <code>factory clean &lt;run&gt;</code>. <code>factory status</code> lists runs.</p></div></details>
+        <details><summary>"branch factory/… already exists"</summary><div><p>A previous run used the same slug. Pass <code>--slug</code> with a new name, or delete the old branch yourself if it's no longer needed.</p></div></details>
+        <details><summary>The lead's split opened but sits on a trust prompt</summary><div><p><code>factory lead</code> accepts the folder-trust prompt for the run folder. If it didn't in time, click into the pane and accept; the orchestrator also sees it as <code>WAITING</code>.</p></div></details>
+        <details><summary>A teammate says the guard blocked something it needs</summary><div><p>That's working as intended. The lead writes the request to <code>inbox/</code>; the orchestrator decides or asks you. Nothing in the run can lift a guard rule; change <code>hooks/guard.sh</code> deliberately if a rule is wrong.</p></div></details>
+        <details><summary>Quick gate fails with NO_FOCUSED_TESTS</summary><div><p>The change has no test change. Add a test. For repos without per-file tests, set a <code>FOCUS_TEST_CMD</code> that doesn't use <code>$CHANGED_TESTS</code>.</p></div></details>
+        <details><summary>factory check says full-gate-not-green-on-HEAD</summary><div><p>Something was committed after the last full gate. Run <code>factory gate &lt;run&gt; &lt;alias&gt; full</code> again.</p></div></details>
+        <details><summary><code>factory lead</code> says "run inside cmux"</summary><div><p>The orchestrator must run in a cmux terminal so the lead can open beside it. Open cmux, start <code>claude</code> there and run <code>/orchestrate</code> (no argument resumes).</p></div></details>
+      </section>
+
+      <!-- ROADMAP -->
+      <section data-page="roadmap" data-group="Project" data-title="Roadmap and contributing" hidden>
+        <h2>Roadmap and contributing</h2>
+        <p class="lede">Version 0.2, open source under MIT. Its author uses it on real work, but it is young: expect rough edges, read every pull request, and tell us what broke.</p>
+        <h3>Next up</h3>
+        <ul>
+          <li>Recorded demo of a full run.</li>
+          <li>More stacks in <code>factory init</code> (Rust, Java/Kotlin, Ruby, .NET).</li>
+          <li>Token accounting read from Claude Code itself instead of pane context bars.</li>
+          <li>Other terminal multiplexers behind the same pane interface.</li>
+        </ul>
+        <h3>Contributing</h3>
+        <ul>
+          <li>Work from a clone with <code>./install.sh --link</code> so <code>factory</code> and the skill run straight from your folder.</li>
+          <li>Run <code>for t in tests/test_*.sh; do bash "$t"; done</code>; add a blocked and an allowed test for every guard rule you add or loosen.</li>
+          <li>Keep the split: judgment in prompts and the skill, rules in <code>factory</code>. If something must always hold, it belongs in code, not in a prompt.</li>
+          <li>Update this handbook, the README and <code>CHANGELOG.md</code> in the same change.</li>
+          <li>Releases: <code>scripts/bump-version.sh X.Y.Z</code>, changelog section, tag <code>vX.Y.Z</code>; CI builds the zip and publishes the release. Plugin users get it with <code>/plugin update</code>.</li>
+        </ul>
+      </section>
+
+      <div class="pager" id="pager"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+
+  /* ---------- pages, nav, search ---------- */
+  var pages = Array.prototype.slice.call(document.querySelectorAll("main section[data-page]"));
+  var navlist = document.getElementById("navlist"), mnav = document.getElementById("mnav"), pager = document.getElementById("pager");
+  function buildNav(filter) {
+    var q = (filter || "").trim().toLowerCase(), html = "", group = null, any = false;
+    pages.forEach(function (p) {
+      if (q && p.textContent.toLowerCase().indexOf(q) === -1) return;
+      any = true;
+      if (p.dataset.group !== group) { if (group !== null) html += "</ul>"; group = p.dataset.group; html += '<div class="group">' + esc(group) + "</div><ul>"; }
+      html += '<li><a href="#' + p.dataset.page + '" data-page="' + p.dataset.page + '">' + esc(p.dataset.title) + "</a></li>";
+    });
+    if (group !== null) html += "</ul>";
+    navlist.innerHTML = any ? html : '<div class="nomatch">No page mentions that.</div>';
+    markCurrent();
+  }
+  mnav.innerHTML = pages.map(function (p) { return '<option value="' + p.dataset.page + '">' + esc(p.dataset.group + " · " + p.dataset.title) + "</option>"; }).join("");
+  mnav.addEventListener("change", function () { location.hash = mnav.value; });
+  document.getElementById("search").addEventListener("input", function (e) { buildNav(e.target.value); });
+
+  function current() { var h = location.hash.replace("#", ""); return pages.some(function (p) { return p.dataset.page === h; }) ? h : "overview"; }
+  function markCurrent() {
+    var c = current();
+    navlist.querySelectorAll("a").forEach(function (a) { if (a.dataset.page === c) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  }
+  function show() {
+    var c = current(), idx = 0;
+    pages.forEach(function (p, i) { p.hidden = p.dataset.page !== c; if (p.dataset.page === c) idx = i; });
+    mnav.value = c; markCurrent();
+    var prev = pages[idx - 1], next = pages[idx + 1];
+    pager.innerHTML = (prev ? '<a href="#' + prev.dataset.page + '">← ' + esc(prev.dataset.title) + "</a>" : "<span></span>") +
+                      (next ? '<a href="#' + next.dataset.page + '">' + esc(next.dataset.title) + " →</a>" : "<span></span>");
+  }
+  window.addEventListener("hashchange", function () { show(); window.scrollTo(0, 0); });
+  buildNav(""); show();
+
+  /* ---------- copy buttons ---------- */
+  function addCopy(pre) {
+    if (pre.querySelector(".copy")) return;
+    var b = document.createElement("button"); b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", function () {
+      var text = pre.querySelector("code").innerText;
+      var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { selectIn(pre); });
+      else selectIn(pre);
+    });
+    pre.appendChild(b);
+  }
+  function selectIn(pre) { var r = document.createRange(); r.selectNodeContents(pre.querySelector("code")); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  document.querySelectorAll("pre").forEach(addCopy);
+
+  /* ---------- flow ---------- */
+  var stages = [
+    { k: "Triage", t: "stage 1", who: "orchestrator", d: "Reads the ticket (or your text), linked issues and enough code to know what's settled. Decides bug or feature, which services change, and roughly how big.", out: "A repo list.", x: "" },
+    { k: "Discovery", t: "stage 2", who: "lead per service, in parallel", d: "factory start makes worktrees on the epic branch factory/<slug>; one lead per changed service maps the change: how the code works today, work estimate, blast radius, risks, size, the team it would run, and every open question with options and a recommendation.", out: "brief.md, discovery.md.", x: "" },
+    { k: "Questions", t: "you", who: "orchestrator ↔ you", d: "One question per turn, each with the lead's recommendation and the orchestrator's. Anything your house rules already settle is not asked. Ends with numbered, testable acceptance criteria.", out: "Decisions made, acceptance criteria.", x: "g" },
+    { k: "Contract", t: "multi-service", who: "orchestrator", d: "Only when several services change: every cross-service endpoint, field, error code and deploy order is fixed in contract.md before anyone builds. Leads never talk to each other.", out: "contract.md.", x: "" },
+    { k: "Spec + plan", t: "stage 5", who: "team lead", d: "Spec, tickets with blocking edges, and the plan: size, team, budget and the waves of tickets that can run at the same time, with models and token estimates.", out: "Spec issue, tickets, plan.md.", x: "" },
+    { k: "Sign-off", t: "you", who: "orchestrator ↔ you", d: "A short summary: spec, tickets, waves, team, token estimate vs budget, and the orchestrator's pushback on any over-staffing. Nothing is built until you sign off.", out: "Signed off: build.", x: "g" },
+    { k: "Build", t: "per ticket", who: "developers", d: "Wave by wave. Developers (Opus) in parallel on independent tickets, never on the same files. The lead runs the quick gate itself.", out: "Commits, implementation.md.", x: "" },
+    { k: "QA + standards", t: "per ticket", who: "QA, standards reviewer", d: "In parallel: QA against the acceptance criteria and the run database; the standards review against the repo's own docs. Line 1 is the verdict.", out: "qa.md, standards-review.md.", x: "" },
+    { k: "Behaviour review", t: "per ticket", who: "team lead", d: "After a fresh developer fixes the findings, the lead traces each criterion to a line and hunts for logic bugs. Another fix and QA round follow until APPROVE and PASS.", out: "behaviour-review.md.", x: "Loop stop: SAME_FAILURE, a 4th fix round, or a teammate past 1.5× its token estimate." },
+    { k: "Ticket PR", t: "per ticket", who: "lead → orchestrator", d: "Draft PR into the epic branch. The orchestrator readies and squash-merges it there (never into your base branch) and checks every file landed; the next wave starts from the new epic head.", out: "Merged ticket.", x: "" },
+    { k: "Final checks", t: "stage 11", who: "team lead", d: "On the integrated epic branch: full gate in the background, a last behaviour pass, QA end to end, a standards re-check. factory check must say READY.", out: "report.md.", x: "" },
+    { k: "Verify", t: "stage 12", who: "orchestrator", d: "Never trusts the report: runs factory check, re-runs the full gate, reads the diff against the acceptance criteria, and adds its results to the report.", out: "Orchestrator verification.", x: "" },
+    { k: "Test + merge", t: "you", who: "you", d: "The report opens next to the orchestrator: the epic PR, ticket PRs, checks, decisions, what wasn't verified, manual test steps. You approve, the epic PR is marked ready, you merge. The run is cleaned up.", out: "Merged work.", x: "g" }
+  ];
+  var flow = document.getElementById("flow"), detail = document.getElementById("flowDetail");
+  flow.innerHTML = stages.map(function (s, i) { return '<button type="button" class="' + (s.x === "g" ? "gate" : "") + '" data-i="' + i + '" aria-pressed="false"><small>' + esc(s.t) + "</small>" + esc(s.k) + "</button>"; }).join("");
+  function pick(i) {
+    flow.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.i === i)); });
+    var s = stages[i];
+    detail.innerHTML = "<h4>" + esc(s.k) + ' <span class="who">' + esc(s.who) + "</span></h4><p>" + esc(s.d) + "</p><p><b>Produces:</b> " + esc(s.out) + "</p>" +
+      (s.x && s.x !== "g" ? "<p><b>" + esc(s.x) + "</b></p>" : "");
+  }
+  flow.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) pick(+b.dataset.i); });
+  pick(0);
+
+  /* ---------- install checklist ---------- */
+  var KEY = "cf-install-v1", list = document.getElementById("installList"), prog = document.getElementById("installProgress");
+  var saved = {}; try { saved = JSON.parse(store.get(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  function refresh() {
+    var items = list.querySelectorAll("li"), n = 0;
+    items.forEach(function (li) { var on = !!saved[li.dataset.step]; li.querySelector("input").checked = on; li.classList.toggle("done", on); if (on) n++; });
+    prog.textContent = n + " of " + items.length + " steps done";
+  }
+  list.addEventListener("change", function (e) { var li = e.target.closest("li"); saved[li.dataset.step] = e.target.checked; store.set(KEY, JSON.stringify(saved)); refresh(); });
+  document.getElementById("resetInstall").addEventListener("click", function () { saved = {}; store.set(KEY, "{}"); refresh(); });
+  refresh();
+
+  /* ---------- config generator ---------- */
+  var presets = {
+    python: { BASE_BRANCH: "development", LINT_CMD: "uv run --frozen black . --check && uvx flake8 . --select=E9,F63,F7,F82", FOCUS_TEST_CMD: "uv run --frozen pytest -q $CHANGED_TESTS", TEST_CMD: "uv run --frozen pytest -q", DONE_CMD: "", STANDARDS_DOCS: "CLAUDE.md pyproject.toml", REPO_NOTES: "" },
+    go: { BASE_BRANCH: "development", LINT_CMD: "test -z \"$(gofmt -l .)\" && go vet ./...", FOCUS_TEST_CMD: "go test -race -count=1 $CHANGED_TESTS", TEST_CMD: "go test ./... -race -count=1", DONE_CMD: "make ci", STANDARDS_DOCS: "AGENTS.md docs/principles.md", REPO_NOTES: "Go service. Effective Go, errors wrapped with context, context.Context first." },
+    node: { BASE_BRANCH: "main", LINT_CMD: "npm run lint", FOCUS_TEST_CMD: "npm test", TEST_CMD: "npm test", DONE_CMD: "", STANDARDS_DOCS: "CLAUDE.md README.md", REPO_NOTES: "" }
+  };
+  var GKEY = "cf-gen-v1";
+  var repos; try { repos = JSON.parse(store.get(GKEY) || "null"); } catch (e) { repos = null; }
+  if (!Array.isArray(repos) || !repos.length) repos = [
+    Object.assign({ alias: "api", gh: "acme/orders-api", path: "~/code/orders-api", stack: "python", DEPENDS_ON: "payments" }, presets.python),
+    Object.assign({ alias: "payments", gh: "acme/payments-go", path: "~/code/payments-go", stack: "go", DEPENDS_ON: "" }, presets.go)
+  ];
+  var cards = document.getElementById("repoCards"), outRepos = document.getElementById("outRepos"), outTeam = document.getElementById("outTeam");
+  var fields = [["alias", "Alias"], ["gh", "GitHub owner/name"], ["path", "Local path"], ["BASE_BRANCH", "Base branch"], ["LINT_CMD", "LINT_CMD"], ["FOCUS_TEST_CMD", "FOCUS_TEST_CMD"], ["TEST_CMD", "TEST_CMD"], ["DONE_CMD", "DONE_CMD (optional)"], ["STANDARDS_DOCS", "STANDARDS_DOCS"], ["DEPENDS_ON", "DEPENDS_ON (aliases)"], ["REPO_NOTES", "REPO_NOTES (optional)"]];
+  function renderCards() {
+    cards.innerHTML = repos.map(function (r, i) {
+      return '<div class="repo-card" data-i="' + i + '"><div class="head"><span>Repo ' + (i + 1) + '</span><span><label for="stack-' + i + '" style="display:inline;margin-right:6px">stack</label><select id="stack-' + i + '" data-k="stack" style="width:auto;display:inline-block">' +
+        ["python", "go", "node"].map(function (s) { return "<option" + (r.stack === s ? " selected" : "") + ">" + s + "</option>"; }).join("") +
+        '</select> <button type="button" class="x" data-del="' + i + '"' + (repos.length < 2 ? " hidden" : "") + '>remove</button></span></div><div class="grid2">' +
+        fields.map(function (f) { var id = "f-" + i + "-" + f[0]; return '<div><label for="' + id + '">' + f[1] + '</label><input type="text" id="' + id + '" data-k="' + f[0] + '" value="' + esc(r[f[0]] || "") + '" spellcheck="false"></div>'; }).join("") +
+        "</div></div>";
+    }).join("");
+  }
+  function q(s) { return "'" + String(s).replace(/'/g, "'\\''") + "'"; }
+  function renderOut() {
+    var w = Math.max.apply(null, repos.map(function (r) { return (r.alias || "").length; }).concat([5])) + 2;
+    var w2 = Math.max.apply(null, repos.map(function (r) { return (r.gh || "").length; }).concat([5])) + 2;
+    outRepos.textContent = repos.map(function (r) { return (r.alias || "alias").padEnd(w) + (r.gh || "owner/repo").padEnd(w2) + (r.path || "~/path"); }).join("\n");
+    outTeam.innerHTML = repos.map(function (r) {
+      var lines = ["# " + (r.path || "repo") + "/.team.conf  (keep out of git: echo .team.conf >> .git/info/exclude)"];
+      ["BASE_BRANCH", "LINT_CMD", "FOCUS_TEST_CMD", "TEST_CMD", "DONE_CMD", "STANDARDS_DOCS", "DEPENDS_ON", "REPO_NOTES"].forEach(function (k) { if (r[k]) lines.push(k + "=" + q(r[k])); });
+      return "<pre><code>" + esc(lines.join("\n")) + "</code></pre>";
+    }).join("");
+    outTeam.querySelectorAll("pre").forEach(addCopy);
+    store.set(GKEY, JSON.stringify(repos));
+  }
+  cards.addEventListener("input", function (e) { var c = e.target.closest(".repo-card"); if (!c || !e.target.dataset.k || e.target.tagName === "SELECT") return; repos[+c.dataset.i][e.target.dataset.k] = e.target.value; renderOut(); });
+  cards.addEventListener("change", function (e) {
+    if (e.target.dataset.k !== "stack") return; var i = +e.target.closest(".repo-card").dataset.i;
+    repos[i] = Object.assign({}, repos[i], presets[e.target.value], { stack: e.target.value }); renderCards(); renderOut();
+  });
+  cards.addEventListener("click", function (e) { var d = e.target.dataset.del; if (d === undefined) return; repos.splice(+d, 1); renderCards(); renderOut(); });
+  document.getElementById("addRepo").addEventListener("click", function () { repos.push(Object.assign({ alias: "web", gh: "acme/storefront", path: "~/code/storefront", stack: "node", DEPENDS_ON: "" }, presets.node)); renderCards(); renderOut(); });
+  renderCards(); renderOut();
+
+  /* ---------- guard tester (mirror of hooks/guard.sh) ---------- */
+  var RUN = "/home/you/.local/state/code-factory/runs/demo", ROOT = "/home/you/code", HOME = "/home/you", CWD = RUN + "/api";
+  function norm(p) {
+    if (p.indexOf("~") === 0) p = HOME + p.slice(1); else if (p[0] !== "/") p = CWD + "/" + p;
+    var out = []; p.split("/").forEach(function (s) { if (!s || s === ".") return; if (s === "..") out.pop(); else out.push(s); });
+    return "/" + out.join("/");
+  }
+  function under(p, d) { return (p + "/").indexOf(d + "/") === 0; }
+  function tmpOk(p) { return under(p, "/tmp") || under(p, "/private/tmp"); }
+  function guard(c) {
+    var has = function (re) { return re.test(c); };
+    if (has(/(^|[;&|(`\s])sudo(\s|$)/)) return "sudo";
+    if (has(/\bgit\b[^;&|]*\s(reset|stash|rebase|clean|filter-branch|filter-repo|update-ref)\b/)) return "git reset/stash/rebase/clean";
+    if (has(/\bgit\b[^;&|]*\sbranch\b[^;&|]*\s(-D|--delete\s+--force|-f)\b/)) return "force-deleting branches";
+    if (has(/\bgit\b[^;&|]*\sworktree\s+(remove|prune)/)) return "removing worktrees (the orchestrator cleans up)";
+    if (has(/\bgh\s+pr\s+(merge|ready|close)\b/)) return "merging, closing or readying PRs (you merge; the orchestrator readies)";
+    if (has(/\bgh\s+repo\s+(delete|edit|rename|archive)\b/)) return "changing the GitHub repo";
+    if (has(/\bgh\s+api\b.*(-X|--method)\s*(DELETE|delete)/)) return "gh api DELETE";
+    if (has(/\bgh\s+pr\s+create\b/) && !has(/--draft\b/)) return "PRs must be opened with --draft";
+    if (has(/(^|[^\w.-])(up\.sh|docker-compose)\b|\bdocker\s+(compose|rm|stop|kill|restart|system|volume|network|run|start)\b/)) return "touching the local Docker stack (the orchestrator owns it)";
+    if (has(/\b(alembic|migrate)\b/) && has(/:5432\b/)) return "migrations against the shared Postgres on :5432 (use the run DB)";
+    var segs = c.split(/&&|\|\||;|\|/), i, s, r;
+    for (i = 0; i < segs.length; i++) {
+      s = segs[i];
+      if (!/\bgit\b.*\spush\b/.test(s)) continue;
+      if (/(^|\s)(-f|--force|--force-with-lease|--mirror|--all|--tags|--delete|-d|--prune)\b|\s\+/.test(s)) return "force/mirror/delete push";
+      if (!/\spush(\s+(-u|--set-upstream|-q|--quiet))*\s+origin\s+(HEAD:)?(refs\/heads\/)?factory\/[A-Za-z0-9._\/-]+\s*$/.test(s)) return "push other than 'git push -u origin factory/<slug>'";
+    }
+    for (i = 0; i < segs.length; i++) {
+      s = segs[i];
+      if (!/(^|\s)rm\s/.test(s) || !/\s(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b/.test(s)) continue;
+      var args = s.replace(/[\s\S]*(^|\s)rm\s+/, "").trim().split(/\s+/);
+      for (var j = 0; j < args.length; j++) {
+        var t = args[j].replace(/["']/g, "");
+        if (!t || t[0] === "-") continue;
+        if (t.indexOf("..") !== -1 || t === "*" || t === "/" || t === "~" || t[0] === "$") return "rm -r on '" + t + "'";
+        var p = norm(t);
+        if (!((under(p, RUN) && p !== RUN) || tmpOk(p))) return "rm -r outside the run folder (" + p + ")";
+      }
+    }
+    var writes = /\bgit\b[^;&|]*\s(commit|add|checkout|switch|merge|restore|push|pull|cherry-pick|am|apply|tag|rm|mv)\b|(?<![0-9&])>(?!&|\s*\/dev\/null)|\bsed\s+-i|\b(mv|cp|rm|tee|touch|mkdir|chmod|ln|truncate)\b|\buv\s+(add|remove|sync|lock)\b|\bnpm\b|\bmake\b|\bgo\s+(mod|generate|build|test|run)\b/;
+    if ((c.indexOf(ROOT) !== -1 || c.indexOf("~/code") !== -1) && writes.test(c)) return "changing your real checkout under ~/code (agents work only in their run worktree)";
+    return null;
+  }
+  var gcmd = document.getElementById("gcmd"), gv = document.getElementById("gverdict");
+  function test() {
+    var c = gcmd.value.trim(); if (!c) { gv.className = "verdict"; gv.textContent = "Type a command."; return; }
+    var why = guard(c);
+    gv.className = "verdict " + (why ? "blocked" : "allowed");
+    gv.textContent = why ? "Blocked: " + why : "Allowed. The agent may still need permission for it, which the orchestrator answers.";
+  }
+  var samples = ["git push origin HEAD:development", "git push -u origin factory/split-bill-total", "git push -f origin factory/split-bill-total", "git stash", "gh pr create --base development --title x", "gh pr create --draft --base development --title x", "rm -rf build", "rm -rf ~/code/orders-api", "cd ~/code/orders-api && git commit -m wip", "cat ~/code/orders-api/CLAUDE.md", "POSTGRES_DB_URL=postgresql://u:p@localhost:5432/app uv run alembic upgrade head", "uv run pytest -q tests/test_refund.py"];
+  document.getElementById("gchips").innerHTML = samples.map(function (s) { return '<button type="button">' + esc(s) + "</button>"; }).join("");
+  document.getElementById("gchips").addEventListener("click", function (e) { if (e.target.tagName === "BUTTON") { gcmd.value = e.target.textContent; test(); } });
+  gcmd.addEventListener("input", test); test();
+})();
+</script>

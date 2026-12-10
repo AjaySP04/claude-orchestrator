@@ -1,0 +1,13 @@
+{
+  "name": "claude-orchestrator",
+  "description": "Claude Orchestrator: a code factory for Claude Code",
+  "owner": { "name": "Claude Orchestrator contributors" },
+  "plugins": [
+    {
+      "name": "claude-orchestrator",
+      "description": "/orchestrate: a visible AI software team (lead, developers, reviewers, QA) in cmux splits that takes a ticket to a draft epic PR you test and merge.",
+      "version": "0.2.0",
+      "source": "./"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "claude-orchestrator",
+  "description": "/orchestrate: a visible AI software team (lead, developers, reviewers, QA) in cmux splits that takes a ticket to a draft epic PR you test and merge.",
+  "version": "0.2.0",
+  "author": { "name": "Claude Orchestrator contributors" },
+  "homepage": "https://github.com/AjaySP04/claude-orchestrator",
+  "repository": "https://github.com/AjaySP04/claude-orchestrator",
+  "license": "MIT",
+  "keywords": ["orchestration", "agent-teams", "cmux", "code-review", "qa", "workflow"]
+}

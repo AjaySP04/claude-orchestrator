@@ -1,0 +1,30 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -yq jq zip; fi
+          git config --global user.email ci@example.com && git config --global user.name ci
+      - name: Tests (Docker-dependent DB test skipped)
+        run: |
+          set -e
+          for t in tests/test_*.sh; do
+            [ "$(basename "$t")" = test_db.sh ] && continue
+            bash "$t"
+          done
+      - name: Version consistency
+        run: |
+          v="$(cat VERSION)"
+          test "$(jq -r .version .claude-plugin/plugin.json)" = "$v"
+          test "$(jq -r '.plugins[0].version' .claude-plugin/marketplace.json)" = "$v"
