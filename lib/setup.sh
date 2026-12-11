@@ -9,7 +9,7 @@ repos.conf     $REPOS_CONF
 runs dir       $RUNS_DIR
 repos root     ${REPOS_ROOT:-(not set; every registered repo is still protected)}
 gh project     ${GH_PROJECT:-(none; new issues are not added to a project)}
-lead model     $LEAD_MODEL
+lead model     $LEAD_MODEL${LEAD_EFFORT:+ (effort $LEAD_EFFORT)}
 shared DB port $SHARED_DB_PORT
 extra guard    ${GUARD_EXTRA_BLOCK:-(none)}
 house rules    $( [ -f "$CONFIG_DIR/notes.md" ] && echo "$CONFIG_DIR/notes.md" || echo "(none)")
@@ -34,6 +34,10 @@ GH_PROJECT=""
 
 # Team lead model: opus | sonnet | fable
 LEAD_MODEL="opus"
+
+# Team lead effort: low | medium | high | xhigh | max. Empty uses Claude Code's default.
+# Raise effort before adding instructions when the lead's work looks shallow.
+LEAD_EFFORT=""
 
 # Port of your shared local database. Migrations against it are blocked; runs get their own.
 SHARED_DB_PORT="5432"

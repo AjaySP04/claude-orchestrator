@@ -169,9 +169,9 @@ details > div { padding: 0 14px 12px; }
           <div class="arrow">↔</div>
           <div class="node"><b>Orchestrator</b><span>Your Claude session. Asks you, decides, unblocks, verifies. The only one who talks to you.</span></div>
           <div class="arrow">→</div>
-          <div class="node"><b>Team lead</b><span>One per changed service, in parallel. Writes every document, plans waves, does the behaviour review.</span></div>
+          <div class="node"><b>Team lead</b><span>One per changed service, in parallel. Writes every document, builds or delegates each ticket, does the behaviour review.</span></div>
           <div class="arrow">→</div>
-          <div class="node"><b>Team</b><span>Developers (parallel), QA, standards reviewer. Spawned per wave, closed when done.</span></div>
+          <div class="node"><b>Team</b><span>Developers when a ticket is large and separable; one QA and one standards reviewer at the end. Closed when done.</span></div>
         </div>
         <h3>Why it exists</h3>
         <ul>
@@ -179,11 +179,11 @@ details > div { padding: 0 14px 12px; }
           <li><b>Nothing is built before you sign off.</b> Discovery and your answers turn into a spec, tickets and a plan first.</li>
           <li><b>Done means checked.</b> The factory re-runs each repo's own gates and reads verdicts from files; the orchestrator re-checks before it hands you anything.</li>
           <li><b>Your work is safe.</b> Agents work in git worktrees. A guard hook blocks risky commands it recognises (force pushes, resets, stashes, <code>sudo</code>, writes into your repos, merges into your base branch, migrations on your shared database). It reads command text, so it is a safety net against mistakes, not a sandbox: see <a href="#guard">Safety guard</a>.</li>
-          <li><b>Tokens are spent where they pay.</b> Strong models for judgment, smaller ones for building and checks, a budget per lead, and parallel work only where it saves more than it costs.</li>
+          <li><b>Tokens are spent where they pay.</b> The lead builds what it already has the context for, review runs once on the finished diff, and spend is measured from Claude Code's own transcripts against a budget per run.</li>
           <li><b>Loops end.</b> The same failure twice, or a fourth round, goes up the chain instead of spinning.</li>
         </ul>
         <h3>What is enforced and what is asked</h3>
-        <p>Code enforces the guard, the gates (lint and tests must pass on the exact commit) and <code>factory check</code> (verdict files, pushed branch, draft PR). Everything else, such as asking before building, the team size or the token budget, is instructions the agents are given. They usually follow them; nothing forces them to. Token use is estimated from each pane's context bar.</p>
+        <p>Code enforces the guard, the gates (lint and tests must pass on the exact commit) and <code>factory check</code> (verdict files, pushed branch, draft PR). Everything else, such as asking before building or the team size, is instructions the agents are given. They usually follow them; nothing forces them to. Token use is measured, not estimated: <code>factory spend</code> sums every session's usage from Claude Code's transcripts, and <code>factory wait</code> reports when a run reaches 80% and 100% of its budget.</p>
         <h3>When you are needed</h3>
         <p>Three times by design: the questions after discovery, sign-off on the spec and plan, and testing the epic PR. In between you are notified only for product behaviour nobody settled, money / data-model / breaking-API decisions, a loop that keeps failing, or something the guard blocks that the team truly needs.</p>
       </section>
@@ -197,9 +197,9 @@ details > div { padding: 0 14px 12px; }
         <h3>What you see on screen</h3>
         <div class="screen" aria-label="Sketch of the cmux workspace during a two-service run">
           <div class="tall"><b>orchestrator</b><span>you talk here</span></div>
-          <div class="tall"><b>api lead</b><span>plan-api.md, wave 1</span></div>
-          <div><b>api-dev-1</b><span>building</span></div>
-          <div><b>api-dev-2</b><span>building</span></div>
+          <div class="tall"><b>api lead</b><span>plan-api.md, ticket 1</span></div>
+          <div><b>api-dev-1</b><span>building ticket 2</span></div>
+          <div><b>api-qa</b><span>final review</span></div>
           <div><b>payments lead</b><span>plan-payments.md</span></div>
           <div><b>payments-qa</b><span>testing</span></div>
         </div>
@@ -302,10 +302,10 @@ web       acme/storefront      ~/code/storefront</code></pre>
         <h3>Your part, start to finish</h3>
         <ol>
           <li><b>Wait for discovery.</b> One lead per changed service maps the change in parallel: how the code works today, estimate, blast radius, risks, size and open questions.</li>
-          <li><b>Answer the questions.</b> The orchestrator asks them one at a time, each with a recommendation, then confirms numbered acceptance criteria.</li>
-          <li><b>Sign off.</b> You get the spec and tickets, the parallel waves, the team, and the token estimate against the budget. Ask for changes until it's right. Nothing is built before this.</li>
+          <li><b>Answer the questions.</b> The orchestrator asks them together in one message, each with a recommendation (a question that depends on another answer waits for a second round), then confirms numbered acceptance criteria.</li>
+          <li><b>Sign off.</b> You get the spec and tickets, who builds what, the final review team, and the token estimate against the budget. Ask for changes until it's right. Nothing is built before this.</li>
           <li><b>Watch if you like.</b> Leads and teammates are splits; you can type into any of them. A cmux notification means the orchestrator needs a decision; answer in its pane.</li>
-          <li><b>Test.</b> The report opens with the epic PR, every ticket PR, the orchestrator's own checks, decisions made without you, what wasn't verified, and manual test steps against a throwaway database.</li>
+          <li><b>Test.</b> The report opens with the epic PR, the orchestrator's own checks, the tokens spent against the budget, decisions made without you, what wasn't verified, and manual test steps against a throwaway database.</li>
           <li><b>Merge.</b> The orchestrator marks the epic PR ready; you merge it into your base branch. The run is cleaned up straight after.</li>
         </ol>
         <div class="note">Start with a small single-repo ticket. For work across services, each changed service gets its own lead and team; the contract between them is fixed before anyone builds, then they build in parallel.</div>
@@ -342,20 +342,20 @@ web       acme/storefront      ~/code/storefront</code></pre>
       <section data-page="gates" data-group="How it works" data-title="Gates and loops" hidden>
         <h2>Gates and loops</h2>
         <p class="lede">The factory, not the agent, decides whether work passes. Every result is recorded with the commit it ran on.</p>
-        <h3>The loop for each ticket</h3>
+        <h3>Each ticket, then one review</h3>
         <ol>
-          <li>Developer(s) build it; the lead runs the quick gate itself.</li>
-          <li>QA and the standards review run in parallel.</li>
-          <li>A fresh developer fixes every must-fix; quick gate again.</li>
-          <li>The lead's behaviour review: each acceptance criterion traced to a line, then a bug hunt.</li>
-          <li>A fresh developer fixes that; QA runs again. Repeat until APPROVE and PASS.</li>
-          <li>Draft ticket PR into the epic branch; the orchestrator merges it and checks every file landed.</li>
+          <li>The lead builds the ticket, or hands it to a developer when it needs context the lead doesn't hold. Tests first.</li>
+          <li>The quick gate must pass; <code>factory</code> runs and records it. That is the check while building: no review round per ticket.</li>
+          <li>Tickets land on the epic branch one after another. Only tickets built in parallel go through a draft ticket PR, which the orchestrator merges into the epic branch.</li>
+          <li>With every ticket in: the full gate in the background, and in parallel one QA, one standards review and the lead's behaviour review, all on the integrated diff.</li>
+          <li>Must-fixes are fixed, the quick gate runs again, and only the reviewer who objected re-checks the changed lines. Two fix rounds at most.</li>
         </ol>
+        <p>Reviewing once at the end costs a fraction of reviewing every ticket and finds the same problems, plus the ones that only show when tickets meet.</p>
         <div class="tbl"><table>
           <thead><tr><th>Gate</th><th>Runs</th><th>When</th></tr></thead>
           <tbody>
-            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; quick</code></td><td><code>LINT_CMD</code> + <code>FOCUS_TEST_CMD</code> on changed tests</td><td>Every developer round</td></tr>
-            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; full</code></td><td><code>DONE_CMD</code>, or <code>LINT_CMD</code> + <code>TEST_CMD</code></td><td>Once on the integrated epic branch, in the background, and again by the orchestrator before hand-off</td></tr>
+            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; quick</code></td><td><code>LINT_CMD</code> + <code>FOCUS_TEST_CMD</code> on changed tests</td><td>Every ticket and every fix</td></tr>
+            <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; full</code></td><td><code>DONE_CMD</code>, or <code>LINT_CMD</code> + <code>TEST_CMD</code></td><td>Once on the integrated epic branch, in the background. <code>factory check</code> requires it green on <code>HEAD</code>, so nobody re-runs it</td></tr>
           </tbody>
         </table></div>
         <h3>Signals that stop a loop</h3>
@@ -364,7 +364,8 @@ web       acme/storefront      ~/code/storefront</code></pre>
           <tbody>
             <tr><td><code>FAIL sig=NO_FOCUSED_TESTS</code></td><td>Code changed but no test did</td><td>Back to the developer: every change needs a test. Also avoids running a long suite by accident.</td></tr>
             <tr><td><code>FAIL SAME_FAILURE</code></td><td>Same failure signature as an earlier round</td><td>The lead stops the ticket and escalates instead of retrying</td></tr>
-            <tr><td>4th fix round</td><td>Three rounds didn't converge</td><td>Escalates to the orchestrator, then to you if it can't resolve it</td></tr>
+            <tr><td>Third failed gate on a ticket, or a third review fix round</td><td>It isn't converging</td><td>Escalates to the orchestrator, then to you if it can't resolve it</td></tr>
+            <tr><td><code>BUDGET 80%</code> / <code>BUDGET 100%</code></td><td>Measured spend reached the run's budget</td><td>The orchestrator checks the remaining work; at 100% nothing new starts until you raise the budget or cut scope</td></tr>
             <tr><td>Teammate past 1.5× its token estimate</td><td>It's grinding</td><td>Stopped and re-scoped</td></tr>
           </tbody>
         </table></div>
@@ -373,7 +374,7 @@ web       acme/storefront      ~/code/storefront</code></pre>
           <li>Full gate passed on the current <code>HEAD</code> (a newer commit makes it stale).</li>
           <li>Line 1 of the lead's <code>behaviour-review.md</code> and of <code>standards-review.md</code> is <code>APPROVE</code>.</li>
           <li>Line 1 of <code>qa.md</code> is <code>PASS</code>.</li>
-          <li>Every ticket in the plan merged into the epic branch; no uncommitted changes; branch pushed at <code>HEAD</code>; the one epic PR open as a draft.</li>
+          <li>Every ticket in the plan on the epic branch; no uncommitted changes; branch pushed at <code>HEAD</code>; the one epic PR open as a draft.</li>
         </ul>
 <pre><code>factory check &lt;run&gt; [alias]   # prints READY, or NOT READY with reasons per repo</code></pre>
       </section>
@@ -381,36 +382,37 @@ web       acme/storefront      ~/code/storefront</code></pre>
       <!-- MODELS -->
       <section data-page="models" data-group="How it works" data-title="Models and tokens" hidden>
         <h2>Models and tokens</h2>
-        <p class="lede">Strong models where judgment matters, smaller ones everywhere else. The orchestrator sets each lead's budget and corrects drift. Edit <code>prompts/model-policy.md</code> to change any of it.</p>
+        <p class="lede">Fewer agents, each doing more. A teammate re-reads everything it needs, so the lead does the work it already holds the context for and spawns only for large, separable tickets. Edit <code>prompts/model-policy.md</code> to change any of it.</p>
         <div class="tbl"><table>
           <thead><tr><th>Role</th><th>Model</th><th>Does</th></tr></thead>
           <tbody>
             <tr><td>Orchestrator</td><td>Fable</td><td>Questions, decisions, unblocking, verification</td></tr>
-            <tr><td>Team lead</td><td>Fable</td><td>Discovery, spec, tickets, plan and waves, behaviour review, final checks</td></tr>
-            <tr><td>Developer</td><td>Opus</td><td>Implementation and every fix round (a fresh one per round)</td></tr>
+            <tr><td>Team lead</td><td>Fable</td><td>Discovery, spec, plan, building tickets it holds the context for, behaviour review, final checks</td></tr>
+            <tr><td>Developer</td><td>Opus</td><td>A ticket that needs context the lead doesn't hold, or one of two large tickets built in parallel</td></tr>
             <tr><td>QA 1</td><td>Opus</td><td>Acceptance criteria end to end, against the run database</td></tr>
-            <tr><td>QA 2 (size L/XL)</td><td>Sonnet</td><td>Edge cases, error paths, regressions</td></tr>
+            <tr><td>QA 2 (L/XL with a risk flag)</td><td>Sonnet</td><td>Edge cases, error paths, regressions</td></tr>
             <tr><td>Standards reviewer</td><td>Sonnet</td><td>How it's written, per the repo's own docs</td></tr>
             <tr><td>Checks and chores</td><td>Haiku</td><td>Running gates, reading logs, formatting, summaries</td></tr>
           </tbody>
         </table></div>
-        <h3>Team size, budget and waves</h3>
+        <h3>Team size and budget</h3>
         <div class="tbl"><table>
           <thead><tr><th>Size</th><th>Shape</th><th>Team</th><th>Budget</th></tr></thead>
           <tbody>
-            <tr><td>S</td><td>≤3 files, one repo, no risk flag</td><td>1 dev, 1 QA, standards review</td><td>0.5M tokens</td></tr>
-            <tr><td>M</td><td>One repo, ≤2 independent subtasks</td><td>1–2 devs, 1 QA, standards review</td><td>1M</td></tr>
-            <tr><td>L</td><td>Any risk flag, or 3+ subtasks</td><td>Up to 3 devs in parallel, 2 QA, standards review</td><td>2M</td></tr>
-            <tr><td>XL</td><td>Several tickets or services</td><td>One lane per ticket, each sized on its own</td><td>2M per ticket</td></tr>
+            <tr><td>S</td><td>≤3 files, one repo, no risk flag</td><td>The lead builds; final QA + standards review</td><td>0.3M tokens</td></tr>
+            <tr><td>M</td><td>One repo, a few tickets</td><td>The lead builds, or one developer for a ticket it lacks context for; final QA + standards review</td><td>0.6M</td></tr>
+            <tr><td>L</td><td>Any risk flag, or many tickets</td><td>Developers for large, separable tickets; final QA (+ QA 2 if the risk warrants) + standards review</td><td>1M</td></tr>
+            <tr><td>XL</td><td>Several services</td><td>One lead per service, each sized on its own</td><td>1M per service</td></tr>
           </tbody>
         </table></div>
-        <p>A risk flag (money, concurrency, idempotency, a migration, another service, a public contract) moves the job up one size. Budgets include every teammate; the lead's own work is extra.</p>
+        <p>A risk flag (money, concurrency, idempotency, a migration, another service, a public contract) moves the job up one size. Budgets cover the whole run: discovery, the lead and every teammate. The orchestrator sets one with <code>factory start --budget</code> unless you name one.</p>
         <ul>
-          <li><b>Waves.</b> The lead's plan groups tickets into waves that run at the same time because they share no files and don't block each other, each with its model and token estimate. You see them at sign-off.</li>
-          <li><b>Parallel only when it pays.</b> Each extra developer re-reads its context, so only independent subtasks of size M or bigger are split; small ones in the same files go to one developer.</li>
+          <li><b>Review once.</b> QA and the standards review run on the integrated diff at the end, not on every ticket; while building, the recorded gate is the check.</li>
+          <li><b>Parallel only when it pays.</b> Each extra developer re-reads its context, so only independent tickets of size M or bigger run at once.</li>
           <li><b>Lean context.</b> A teammate gets its role file, its plan section quoted in full and the standards list; reviewers get the diff. Handoffs are at most 40 lines.</li>
-          <li><b>Watching spend.</b> Each pane's context bar is checked; a teammate past 1.5× its estimate is stopped and re-scoped, and an idle lead is cleared and resumed from its plan.</li>
-          <li><b>Accounting.</b> The report lists each teammate's model, estimate and actual context, and the run total against the budget.</li>
+          <li><b>Short prompts, no boosters.</b> The prompts give the goal, the reason and when a step is done, and leave the how to the model. Depth is set with the effort level (<code>factory lead --effort</code>, <code>LEAD_EFFORT</code>), not with capitalised warnings.</li>
+          <li><b>Measured spend.</b> <code>factory spend</code> reads every session's usage from Claude Code's transcripts (input + cache writes + output + a tenth of cache reads, each message once). The lead paces to it, <code>factory wait</code> raises <code>BUDGET</code> at 80% and 100%, and the report states it.</li>
+          <li><b>Idle leads are cleared.</b> A lead waiting on you is cleared and resumed from its plan, so it doesn't carry a full context into its next turn.</li>
         </ul>
       </section>
 
@@ -421,17 +423,19 @@ web       acme/storefront      ~/code/storefront</code></pre>
         <div class="tbl"><table>
           <thead><tr><th>Command</th><th>Does</th></tr></thead>
           <tbody>
-            <tr><td><code>factory start "&lt;task&gt;" --repos a,b [--slug s]</code></td><td>New run: worktrees on <code>factory/&lt;slug&gt;</code>, guard settings; prints the run id. Refuses a repo already in a live run.</td></tr>
+            <tr><td><code>factory start "&lt;task&gt;" --repos a,b [--slug s] [--budget 600k]</code></td><td>New run: worktrees on <code>factory/&lt;slug&gt;</code>, guard settings, optional token budget; prints the run id. Refuses a repo already in a live run.</td></tr>
             <tr><td><code>factory add-repo &lt;run&gt; &lt;alias&gt;</code></td><td>Bring another repo into a live run</td></tr>
             <tr><td><code>factory path &lt;run&gt; [alias]</code></td><td>Run folder, or a repo's worktree</td></tr>
-            <tr><td><code>factory status [&lt;run&gt;]</code></td><td>All runs, or one run's board</td></tr>
+            <tr><td><code>factory status [&lt;run&gt;]</code></td><td>All runs, or one run's board, with its spend against the budget</td></tr>
             <tr><td><code>factory gate &lt;run&gt; &lt;alias&gt; quick|full</code></td><td>Run gates; <code>PASS</code>, <code>FAIL sig=…</code> or <code>FAIL SAME_FAILURE</code></td></tr>
             <tr><td><code>factory db up|down|url &lt;run&gt;</code></td><td>Throwaway Postgres on a free port 55432–55499</td></tr>
-            <tr><td><code>factory lead &lt;run&gt; [--model m] [--repo a] [--task t | --resume] [--dry-run]</code></td><td>Start a team lead in a split beside the current pane. <code>--repo</code> scopes it to one service; <code>--resume</code> continues a signed-off run from its brief and plan</td></tr>
+            <tr><td><code>factory lead &lt;run&gt; [--model m] [--effort e] [--repo a] [--task t | --resume] [--dry-run]</code></td><td>Start a team lead in a split beside the current pane. <code>--effort</code> is low, medium, high, xhigh or max. <code>--repo</code> scopes it to one service; <code>--resume</code> continues a signed-off run from its brief and plan</td></tr>
             <tr><td><code>factory panes &lt;run&gt;</code></td><td>Every pane: WORKING / IDLE / WAITING + last lines</td></tr>
             <tr><td><code>factory close-pane &lt;run&gt; &lt;name&gt;</code></td><td>Close a finished teammate's pane, freeing room for the next spawn</td></tr>
             <tr><td><code>factory sweep &lt;run&gt;</code></td><td>Close idle leftover panes</td></tr>
-            <tr><td><code>factory wait &lt;run&gt; [--timeout s]</code></td><td>Blocks until <code>QUESTION</code>, <code>REPORT</code>, <code>WAITING</code>, <code>STALL</code> or <code>TIMEOUT</code></td></tr>
+            <tr><td><code>factory budget &lt;run&gt; [&lt;tokens&gt;]</code></td><td>Show or set the run's token budget (<code>800k</code>, <code>1M</code>, <code>250000</code>)</td></tr>
+            <tr><td><code>factory spend &lt;run&gt;</code></td><td>Real token use per model from Claude Code's transcripts, against the budget</td></tr>
+            <tr><td><code>factory wait &lt;run&gt; [--timeout s]</code></td><td>Blocks until <code>QUESTION</code>, <code>REPORT</code>, <code>WAITING</code>, <code>BUDGET</code>, <code>STALL</code> or <code>TIMEOUT</code></td></tr>
             <tr><td><code>factory check &lt;run&gt; [alias]</code></td><td><code>READY</code> or <code>NOT READY: reasons</code> (one service with <code>alias</code>)</td></tr>
             <tr><td><code>factory ready &lt;run&gt;</code></td><td>Mark the epic PR ready (only when READY, after you approve)</td></tr>
             <tr><td><code>factory clean &lt;run&gt; [--force]</code></td><td>Remove worktrees, DB and panes; refuses if commits aren't pushed</td></tr>
@@ -452,6 +456,8 @@ web       acme/storefront      ~/code/storefront</code></pre>
             <tr><td><code>FACTORY_REPOS_ROOT</code></td><td>Unset (every registered repo is protected anyway)</td></tr>
             <tr><td><code>FACTORY_RUNS_DIR</code></td><td><code>~/.local/state/code-factory/runs</code></td></tr>
             <tr><td><code>FACTORY_GH_PROJECT</code></td><td>Unset</td></tr>
+            <tr><td><code>FACTORY_LEAD_EFFORT</code></td><td>Unset (Claude Code's default effort)</td></tr>
+            <tr><td><code>FACTORY_CLAUDE_PROJECTS</code></td><td><code>~/.claude/projects</code> (where <code>factory spend</code> reads transcripts)</td></tr>
             <tr><td><code>FACTORY_NO_PUSH</code></td><td>Unset. Set to <code>1</code> for dry runs: <code>check</code> skips push and PR checks</td></tr>
           </tbody>
         </table></div>
@@ -479,9 +485,9 @@ web       acme/storefront      ~/code/storefront</code></pre>
     ├── brief.md             task, rules, decisions made, acceptance criteria (lead)
     ├── discovery.md         estimate, blast radius, risks, size, open questions (lead)
     ├── contract.md          cross-service contract (multi-service runs)
-    ├── plan[-alias].md      size, team, budget, waves, tickets, status lines (lead)
+    ├── plan[-alias].md      size, team, budget, tickets, status lines (lead)
     ├── &lt;alias&gt;/             a git worktree per repo on the epic branch factory/&lt;slug&gt;
-    ├── handoffs/&lt;alias&gt;/    implementation, standards-review, behaviour-review, qa
+    ├── handoffs/&lt;alias&gt;/    implementation, and the final standards-review, behaviour-review, qa
     ├── gates/&lt;alias&gt;/       every gate log, numbered
     ├── inbox/               lead → orchestrator: DISCOVERY, SPEC, TICKET READY, questions
     ├── report[-alias].md    the hand-off report, with the orchestrator's verification
@@ -496,6 +502,7 @@ web       acme/storefront      ~/code/storefront</code></pre>
         <details><summary>The lead's split opened but sits on a trust prompt</summary><div><p><code>factory lead</code> accepts the folder-trust prompt for the run folder. If it didn't in time, click into the pane and accept; the orchestrator also sees it as <code>WAITING</code>.</p></div></details>
         <details><summary>A teammate says the guard blocked something it needs</summary><div><p>That's working as intended. The lead writes the request to <code>inbox/</code>; the orchestrator decides or asks you. Nothing in the run can lift a guard rule; change <code>hooks/guard.sh</code> deliberately if a rule is wrong.</p></div></details>
         <details><summary>Quick gate fails with NO_FOCUSED_TESTS</summary><div><p>The change has no test change. Add a test. For repos without per-file tests, set a <code>FOCUS_TEST_CMD</code> that doesn't use <code>$CHANGED_TESTS</code>.</p></div></details>
+        <details><summary><code>factory spend</code> shows 0 or less than the pane shows</summary><div><p>It reads transcripts under <code>~/.claude/projects</code> for the run folder and its worktrees. If Claude Code keeps them elsewhere (<code>CLAUDE_CONFIG_DIR</code>), set <code>FACTORY_CLAUDE_PROJECTS</code>. The orchestrator's own session runs outside the run folder and is not counted.</p></div></details>
         <details><summary>factory check says full-gate-not-green-on-HEAD</summary><div><p>Something was committed after the last full gate. Run <code>factory gate &lt;run&gt; &lt;alias&gt; full</code> again.</p></div></details>
         <details><summary><code>factory lead</code> says "run inside cmux"</summary><div><p>The orchestrator must run in a cmux terminal so the lead can open beside it. Open cmux, start <code>claude</code> there and run <code>/orchestrate</code> (no argument resumes).</p></div></details>
       </section>
@@ -588,17 +595,14 @@ web       acme/storefront      ~/code/storefront</code></pre>
   var stages = [
     { k: "Triage", t: "stage 1", who: "orchestrator", d: "Reads the ticket (or your text), linked issues and enough code to know what's settled. Decides bug or feature, which services change, and roughly how big.", out: "A repo list.", x: "" },
     { k: "Discovery", t: "stage 2", who: "lead per service, in parallel", d: "factory start makes worktrees on the epic branch factory/<slug>; one lead per changed service maps the change: how the code works today, work estimate, blast radius, risks, size, the team it would run, and every open question with options and a recommendation.", out: "brief.md, discovery.md.", x: "" },
-    { k: "Questions", t: "you", who: "orchestrator ↔ you", d: "One question per turn, each with the lead's recommendation and the orchestrator's. Anything your house rules already settle is not asked. Ends with numbered, testable acceptance criteria.", out: "Decisions made, acceptance criteria.", x: "g" },
+    { k: "Questions", t: "you", who: "orchestrator ↔ you", d: "All the questions that can be answered now, in one message, each with the lead's recommendation and the orchestrator's. Anything your house rules already settle is not asked. Ends with numbered, testable acceptance criteria.", out: "Decisions made, acceptance criteria.", x: "g" },
     { k: "Contract", t: "multi-service", who: "orchestrator", d: "Only when several services change: every cross-service endpoint, field, error code and deploy order is fixed in contract.md before anyone builds. Leads never talk to each other.", out: "contract.md.", x: "" },
-    { k: "Spec + plan", t: "stage 5", who: "team lead", d: "Spec, tickets with blocking edges, and the plan: size, team, budget and the waves of tickets that can run at the same time, with models and token estimates.", out: "Spec issue, tickets, plan.md.", x: "" },
-    { k: "Sign-off", t: "you", who: "orchestrator ↔ you", d: "A short summary: spec, tickets, waves, team, token estimate vs budget, and the orchestrator's pushback on any over-staffing. Nothing is built until you sign off.", out: "Signed off: build.", x: "g" },
-    { k: "Build", t: "per ticket", who: "developers", d: "Wave by wave. Developers (Opus) in parallel on independent tickets, never on the same files. The lead runs the quick gate itself.", out: "Commits, implementation.md.", x: "" },
-    { k: "QA + standards", t: "per ticket", who: "QA, standards reviewer", d: "In parallel: QA against the acceptance criteria and the run database; the standards review against the repo's own docs. Line 1 is the verdict.", out: "qa.md, standards-review.md.", x: "" },
-    { k: "Behaviour review", t: "per ticket", who: "team lead", d: "After a fresh developer fixes the findings, the lead traces each criterion to a line and hunts for logic bugs. Another fix and QA round follow until APPROVE and PASS.", out: "behaviour-review.md.", x: "Loop stop: SAME_FAILURE, a 4th fix round, or a teammate past 1.5× its token estimate." },
-    { k: "Ticket PR", t: "per ticket", who: "lead → orchestrator", d: "Draft PR into the epic branch. The orchestrator readies and squash-merges it there (never into your base branch) and checks every file landed; the next wave starts from the new epic head.", out: "Merged ticket.", x: "" },
-    { k: "Final checks", t: "stage 11", who: "team lead", d: "On the integrated epic branch: full gate in the background, a last behaviour pass, QA end to end, a standards re-check. factory check must say READY.", out: "report.md.", x: "" },
-    { k: "Verify", t: "stage 12", who: "orchestrator", d: "Never trusts the report: runs factory check, re-runs the full gate, reads the diff against the acceptance criteria, and adds its results to the report.", out: "Orchestrator verification.", x: "" },
-    { k: "Test + merge", t: "you", who: "you", d: "The report opens next to the orchestrator: the epic PR, ticket PRs, checks, decisions, what wasn't verified, manual test steps. You approve, the epic PR is marked ready, you merge. The run is cleaned up.", out: "Merged work.", x: "g" }
+    { k: "Spec + plan", t: "stage 5", who: "team lead", d: "Spec and the plan: size, team, budget, and one section per ticket with files, tests and blocking edges. Size L and XL also get ticket issues.", out: "Spec, plan.md.", x: "" },
+    { k: "Sign-off", t: "you", who: "orchestrator ↔ you", d: "A short summary: spec, tickets, who builds what, token estimate vs budget, and the orchestrator's pushback on any over-staffing. Nothing is built until you sign off.", out: "Signed off: build.", x: "g" },
+    { k: "Build", t: "per ticket", who: "team lead (or a developer)", d: "Tickets one after another on the epic branch, tests first. The lead builds what it holds the context for and spawns a developer (Opus) only for large, separable tickets. Each ticket passes the quick gate, which factory runs and records.", out: "Commits on the epic branch.", x: "Loop stop: SAME_FAILURE, a third failed gate, or BUDGET at 100%." },
+    { k: "Final review", t: "once", who: "QA, standards reviewer, team lead", d: "On the integrated diff, in parallel: QA against the acceptance criteria and the run database, the standards review against the repo's own docs, the lead's behaviour review. Full gate in the background. At most two fix rounds; factory check must say READY.", out: "qa.md, standards-review.md, behaviour-review.md, report.md.", x: "" },
+    { k: "Verify", t: "stage 10", who: "orchestrator", d: "Doesn't take the report's word: factory check must say READY (including the full gate factory recorded on HEAD), then it reads the diff against the acceptance criteria and adds its results to the report.", out: "Orchestrator verification.", x: "" },
+    { k: "Test + merge", t: "you", who: "you", d: "The report opens next to the orchestrator: the epic PR, checks, decisions, what wasn't verified, tokens spent, manual test steps. You approve, the epic PR is marked ready, you merge. The run is cleaned up.", out: "Merged work.", x: "g" }
   ];
   var flow = document.getElementById("flow"), detail = document.getElementById("flowDetail");
   flow.innerHTML = stages.map(function (s, i) { return '<button type="button" class="' + (s.x === "g" ? "gate" : "") + '" data-i="' + i + '" aria-pressed="false"><small>' + esc(s.t) + "</small>" + esc(s.k) + "</button>"; }).join("");

@@ -22,8 +22,8 @@ repo_busy() {
 
 cmd_start() {
   local task="${1:-}"; [ -n "$task" ] || die 'usage: factory start "<task>" --repos a,b [--slug s]'; shift
-  local slug="" repos=""
-  while [ $# -gt 0 ]; do case "$1" in --slug) slug="$2"; shift 2;; --repos) repos="$2"; shift 2;; *) die "unknown option $1";; esac; done
+  local slug="" repos="" budget=""
+  while [ $# -gt 0 ]; do case "$1" in --slug) slug="$2"; shift 2;; --repos) repos="$2"; shift 2;; --budget) budget="$(parse_tokens "$2")"; shift 2;; *) die "unknown option $1";; esac; done
   [ -n "$repos" ] || die "--repos is required"
   slug="$(slugify "${slug:-$task}")"; [ -n "$slug" ] || die "empty slug"
   local a busy
@@ -33,6 +33,7 @@ cmd_start() {
   mkdir -p "$dir/handoffs" "$dir/inbox" "$dir/gates"
   jq -n --arg id "$id" --arg slug "$slug" --arg task "$task" --arg dir "$dir" \
     '{id:$id, slug:$slug, task:$task, dir:$dir, status:"live", created:(now|todate), repos:{}, gates:{}, db:null}' > "$dir/state.json"
+  [ -n "$budget" ] && st_set "$id" '.budget = $b' --argjson b "$budget"
   for a in $(echo "$repos" | tr ',' ' '); do add_repo "$id" "$a"; done
   write_run_settings "$id"
   echo "$id"
@@ -65,6 +66,8 @@ cmd_status() {
   fi
   local id="$1"
   st "$id" '"run \(.id) [\(.status)]\ntask: \(.task)\ndb: \(.db.url // "none")"'
+  local spent budget; spent="$(run_spend "$id")"; budget="$(st "$id" '.budget // 0')"
+  if [ "$budget" -gt 0 ]; then echo "spend: $(human_tokens "$spent") of $(human_tokens "$budget") ($(( spent * 100 / budget ))%)"; else echo "spend: $(human_tokens "$spent") (no budget)"; fi
   st "$id" 'if (.leads // {}) == {} then "lead: \(.lead_surface // "not started")" else "leads: \(.leads | to_entries | map("\(.key)=\(.value.surface)") | join("  "))" end'
   local a; for a in $(run_aliases "$id"); do
     st "$id" ".gates[\"$a\"] as \$g | \"  $a  branch \(.repos[\"$a\"].branch)  gates: \((\$g|length)) run, last: \((\$g|last) // {} | \"\(.kind // \"-\") \(if .exit == 0 then \"PASS\" elif .exit == null then \"-\" else \"FAIL\" end)\")\""

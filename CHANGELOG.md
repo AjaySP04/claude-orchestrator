@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+Leaner runs: fewer agents, one review, measured tokens.
+- **Review once, at the end.** Per ticket, the recorded quick gate is the check; QA, the standards review and the lead's behaviour review run once, in parallel, on the integrated diff, with at most two fix rounds and only the objecting reviewer re-checking. The orchestrator no longer re-runs the full gate that `factory check` already requires on `HEAD`.
+- **The lead builds.** It writes the tickets it holds the context for and spawns a developer only for large, separable work; tickets land on the epic branch one after another, and ticket PRs are used only for tickets built in parallel. QA 2 only for L/XL with a risk flag.
+- **Measured spend.** `factory spend <run>` reads every session's usage (lead, teammates, sub-agents, worktree sessions) from Claude Code's transcripts, each message once, cache reads at a tenth. `factory start --budget` / `factory budget <run> <tokens>` set the run's budget; `factory status` shows spend; `factory wait` emits `BUDGET` at 80% and 100%. New default budgets cover the whole run: S 0.3M, M 0.6M, L 1M, XL 1M per service.
+- **Effort, not boosters.** `factory lead --effort` and `LEAD_EFFORT` set the lead's effort level. Prompts and the skill are about 30% shorter, with no capitalised MUST/NEVER/ALWAYS; they give goals, reasons and completion criteria instead of fixed steps.
+- The orchestrator asks all open questions in one message (a dependent question waits for a second round) instead of one per turn. S and M runs keep their tickets in `plan.md` instead of separate issues.
 
 ## 0.2.0 — 2026-12-09
 First open-source release.
