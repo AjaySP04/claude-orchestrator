@@ -98,8 +98,8 @@ submit_start_prompt() {
   echo "warning: the start prompt may still be unsent in $ref; press enter there" >&2
 }
 cmd_lead() {
-  local id="${1:-}"; shift || true; local model="$LEAD_MODEL" dry=0 scope="" task="" resume=0
-  while [ $# -gt 0 ]; do case "$1" in --model) model="$2"; shift 2;; --repo) scope="$2"; shift 2;; --task) task="$2"; shift 2;; --resume) resume=1; shift;; --dry-run) dry=1; shift;; *) die "unknown option $1";; esac; done
+  local id="${1:-}"; shift || true; local model="$LEAD_MODEL" effort="${LEAD_EFFORT:-}" dry=0 scope="" task="" resume=0
+  while [ $# -gt 0 ]; do case "$1" in --model) model="$2"; shift 2;; --effort) effort="$2"; shift 2;; --repo) scope="$2"; shift 2;; --task) task="$2"; shift 2;; --resume) resume=1; shift;; --dry-run) dry=1; shift;; *) die "unknown option $1";; esac; done
   local dir; dir="$(run_dir "$id")"
   if [ "$resume" = 1 ]; then
     [ -f "$dir/brief.md" ] || die "--resume needs $dir/brief.md (nothing to resume; start without --resume)"
@@ -119,9 +119,11 @@ cmd_lead() {
   else
     start="Start run $id${scope:+ for the $scope service}: Phase 1, Discovery. The task is in $dir/task.txt (and $dir/brief.md if it exists${scope:+; $dir/contract.md if it exists}). Write brief.md and discovery.md, report # DISCOVERY in the inbox and stop."
   fi
-  if [ "$dry" = 1 ]; then cat "$pfile"; printf '\nSTART: %s\n' "$start"; return 0; fi
+  case "$effort" in ''|low|medium|high|xhigh|max) ;; *) die "--effort must be low, medium, high, xhigh or max";; esac
+  local flags="--model $model${effort:+ --effort $effort}"
+  if [ "$dry" = 1 ]; then cat "$pfile"; printf '\nSTART: %s\nLAUNCH: cmux claude-teams %s\n' "$start" "$flags"; return 0; fi
   [ -n "${CMUX_SURFACE_ID:-}" ] || die "run inside cmux"
-  local launch="cd '$dir' && export PATH='$FACTORY_HOME/bin':\$PATH FACTORY_RUN='$id' && printf '\\033]0;$id $tag\\007' && cmux claude-teams --model $model --append-system-prompt \"\$(cat '$pfile')\""
+  local launch="cd '$dir' && export PATH='$FACTORY_HOME/bin':\$PATH FACTORY_RUN='$id' && printf '\\033]0;$id $tag\\007' && cmux claude-teams $flags --append-system-prompt \"\$(cat '$pfile')\""
   local out ref ws
   out="$(cmux new-split right --command "$launch")"
   ref="$(printf '%s' "$out" | grep -oE 'surface:[0-9]+' | head -1)"; ws="$(printf '%s' "$out" | grep -oE 'workspace:[0-9]+' | head -1)"
@@ -149,7 +151,7 @@ cmd_lead() {
   submit_start_prompt "$ws" "$ref"
   cmux rename-tab --surface "$ref" "$id $tag" >/dev/null 2>&1 || true
   local verb=started; [ "$resume" = 1 ] && verb=resumed
-  echo "$tag $verb in $ref ($ws), model $model"
+  echo "$tag $verb in $ref ($ws), model $model${effort:+, effort $effort}"
 }
 cmd_wait() {
   local id="$1"; shift; local timeout=1500
@@ -157,8 +159,9 @@ cmd_wait() {
   local dir ws start now f ref title scr h seen="$(run_dir "$id")/.seen"
   dir="$(run_dir "$id")"; ws="$(st "$id" .workspace)"; touch "$seen"
   local hashes="$dir/.hashes"; : > "$hashes.new"; [ -f "$hashes" ] || : > "$hashes"
-  start=$(date +%s); local last_change=$start
+  start=$(date +%s); local last_change=$start last_budget=0
   while :; do
+    if [ $(( $(date +%s) - last_budget )) -ge 60 ]; then last_budget=$(date +%s); budget_event "$id" "$seen" && return 0; fi
     for f in "$dir"/inbox/*q-*.md; do [ -f "$f" ] || continue; grep -qxF "$f" "$seen" || { echo "$f" >> "$seen"; echo "QUESTION $f"; return 0; }; done
     for f in "$dir"/report*.md; do [ -f "$f" ] || continue; local rm; rm="report:$(basename "$f"):$(shasum "$f" | cut -c1-12)"; grep -qxF "$rm" "$seen" || { echo "$rm" >> "$seen"; echo "REPORT $f"; return 0; }; done
     while IFS=$'\t' read -r ref title; do

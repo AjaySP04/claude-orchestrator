@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # factory: run state, worktrees, guard, gates, throwaway DB and pane watching for /orchestrate.
 #
-#   factory start "<task>" --repos a,b [--slug s]   new run: worktrees on factory/<slug>; prints run id
+#   factory start "<task>" --repos a,b [--slug s] [--budget 800k]
+#                                                   new run: worktrees on factory/<slug>; prints run id
 #   factory add-repo <id> <alias>                   add a repo to a live run
 #   factory path <id> [alias]                       run dir, or that repo's worktree
 #   factory status [<id>]                           board for a run, or list of runs
 #   factory gate <id> <alias> quick|full            run the repo's gates; PASS / FAIL [SAME_FAILURE]
 #   factory db up|down|url <id>                     throwaway Postgres for the run
-#   factory lead <id> [--model m] [--repo a] [--task t | --resume] [--dry-run]
+#   factory lead <id> [--model m] [--effort e] [--repo a] [--task t | --resume] [--dry-run]
 #                                                   start the team lead in a split (--resume: continue from brief/plan, no discovery)
 #   factory panes <id>                              every pane in the run: state + last lines
 #   factory close-pane <id> <name>                  close a shut-down teammate pane (frees room for the next spawn)
 #   factory sweep <id>                              close idle panes left running `cat` (wait also does this after 60s)
-#   factory wait <id> [--timeout s]                 block until QUESTION / REPORT / WAITING / STALL / TIMEOUT
+#   factory budget <id> [<tokens>]                  show or set the run's token budget (e.g. 800k, 1M)
+#   factory spend <id>                              real token use per model, from Claude Code's transcripts, vs the budget
+#   factory wait <id> [--timeout s]                 block until QUESTION / REPORT / WAITING / BUDGET / STALL / TIMEOUT
 #   factory check <id>                              READY or NOT READY: reasons
 #   factory ready <id>                              mark the draft PRs ready (after the user approves)
 #   factory clean <id> [--force]                    drop DB, worktrees and panes; close the run
@@ -26,14 +29,14 @@ set -euo pipefail
 SELF="$(readlink -f "$0")"
 FACTORY_HOME="${FACTORY_HOME:-$(cd "$(dirname "$SELF")/.." && pwd)}"
 CONFIG_DIR="${FACTORY_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/code-factory}"
-REPOS_ROOT=""; RUNS_DIR=""; GH_PROJECT=""; LEAD_MODEL=""; SHARED_DB_PORT=""; GUARD_EXTRA_BLOCK=""; REPOS_CONF=""
+REPOS_ROOT=""; RUNS_DIR=""; GH_PROJECT=""; LEAD_MODEL=""; LEAD_EFFORT=""; SHARED_DB_PORT=""; GUARD_EXTRA_BLOCK=""; REPOS_CONF=""
 [ -f "$CONFIG_DIR/config" ] && . "$CONFIG_DIR/config"
 REPOS_CONF="${FACTORY_REPOS_CONF:-${REPOS_CONF:-$CONFIG_DIR/repos.conf}}"
 REPOS_ROOT="${FACTORY_REPOS_ROOT:-$REPOS_ROOT}"; REPOS_ROOT="${REPOS_ROOT/#\~/$HOME}"
 RUNS_DIR="${FACTORY_RUNS_DIR:-${RUNS_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/code-factory/runs}}"; RUNS_DIR="${RUNS_DIR/#\~/$HOME}"
 REPOS_CONF="${REPOS_CONF/#\~/$HOME}"
-GH_PROJECT="${FACTORY_GH_PROJECT:-$GH_PROJECT}"; LEAD_MODEL="${LEAD_MODEL:-opus}"; SHARED_DB_PORT="${SHARED_DB_PORT:-5432}"
-export FACTORY_HOME CONFIG_DIR RUNS_DIR REPOS_CONF REPOS_ROOT GH_PROJECT LEAD_MODEL SHARED_DB_PORT GUARD_EXTRA_BLOCK
+GH_PROJECT="${FACTORY_GH_PROJECT:-$GH_PROJECT}"; LEAD_MODEL="${LEAD_MODEL:-opus}"; LEAD_EFFORT="${FACTORY_LEAD_EFFORT:-$LEAD_EFFORT}"; SHARED_DB_PORT="${SHARED_DB_PORT:-5432}"
+export FACTORY_HOME CONFIG_DIR RUNS_DIR REPOS_CONF REPOS_ROOT GH_PROJECT LEAD_MODEL LEAD_EFFORT SHARED_DB_PORT GUARD_EXTRA_BLOCK
 
 command -v cmux >/dev/null 2>&1 || for d in "${CMUX_BUNDLED_CLI_PATH:+$(dirname "${CMUX_BUNDLED_CLI_PATH:-}")}" /Applications/cmux.app/Contents/Resources/bin; do
   [ -n "$d" ] && [ -x "$d/cmux" ] && { PATH="$d:$PATH"; export PATH; break; }
@@ -54,6 +57,8 @@ case "$cmd" in
   close-pane) cmd_close_pane "$@";;
   sweep) cmd_sweep "$@";;
   wait) cmd_wait "$@";;
+  budget) cmd_budget "$@";;
+  spend) cmd_spend "$@";;
   check) cmd_check "$@";;
   ready) cmd_ready "$@";;
   clean) cmd_clean "$@";;
@@ -62,5 +67,5 @@ case "$cmd" in
   config) cmd_config "$@";;
   notes) [ -f "$CONFIG_DIR/notes.md" ] && cat "$CONFIG_DIR/notes.md" || echo "(no house rules: create $CONFIG_DIR/notes.md)";;
   version|--version|-v) cat "$FACTORY_HOME/VERSION";;
-  *) sed -n '2,23p' "$SELF"; exit 1;;
+  *) sed -n '2,27p' "$SELF"; exit 1;;
 esac
